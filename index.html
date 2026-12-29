@@ -6,16 +6,14 @@
     <title>Grade</title>
     <!-- Manifest sẽ được gắn tự động bằng Blob URL -->
     <meta name="theme-color" content="#0ea5e9">
-    <!-- Cấu hình Icon cho PWA -->
-    <link rel="icon" type="image/png" sizes="192x192" href="https://cdn.phototourl.com/free/2026-09-01-28ff51b7-99dd-468d-9229-37840d0883be.png">
-    <link rel="icon" type="image/png" sizes="512x512" href="https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png">
-    <link rel="shortcut icon" href="https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png">
+    <!-- Icon SVG nhúng trực tiếp cho tab trình duyệt và iOS -->
+    <link id="favicon-svg" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2360a5fa'/%3E%3Cpath fill='%23fff' d='M32 18L10 28l22 10 18-8.2V42h3.5V28L32 18zm-13.5 16.5V43c0 3.8 6 7 13.5 7s13.5-3.2 13.5-7v-8.5L32 41l-13.5-6.5z'/%3E%3C/svg%3E">
+    <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2360a5fa'/%3E%3Cpath fill='%23fff' d='M32 18L10 28l22 10 18-8.2V42h3.5V28L32 18zm-13.5 16.5V43c0 3.8 6 7 13.5 7s13.5-3.2 13.5-7v-8.5L32 41l-13.5-6.5z'/%3E%3C/svg%3E">
     <!-- Cấu hình riêng cho iOS -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Grade">
-    <link rel="apple-touch-icon" href="https://cdn.phototourl.com/free/2026-09-01-28ff51b7-99dd-468d-9229-37840d0883be.png">
-    <link rel="apple-touch-icon" sizes="512x512" href="https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2360a5fa'/%3E%3Cpath fill='%23fff' d='M32 18L10 28l22 10 18-8.2V42h3.5V28L32 18zm-13.5 16.5V43c0 3.8 6 7 13.5 7s13.5-3.2 13.5-7v-8.5L32 41l-13.5-6.5z'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -92,6 +90,7 @@
         body.edit-mode .edit-trigger-icon { background-color: rgba(255, 255, 255, 0.25); }
 
         .row-highlight { background-color: #bae6fd !important; }
+        body.hide-eval tr.eval-row { display: none; }
         .col-stt { width: 45px; }
         .col-mon { width: 140px; }
         .col-diem { width: 65px; }
@@ -131,6 +130,9 @@
                 <button id="btn-add-year" type="button" class="bg-sky-600 hover:bg-sky-700 text-white text-xs px-3 py-2 rounded font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer">
                     <i class="fa-solid fa-plus"></i> Thêm năm học mới
                 </button>
+                <button id="btn-toggle-eval" type="button" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs px-3 py-2 rounded font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer" title="Ẩn/hiện các môn đánh giá (GDTC, Nghệ thuật, HĐTN, GDĐP)">
+                    <i class="fa-solid fa-eye-slash"></i> <span>Thu gọn môn đánh giá</span>
+                </button>
                 <button id="btn-delete-year" type="button" class="bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs px-3 py-2 rounded font-medium transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer" title="Xóa năm học đang chọn">
                     <i class="fa-solid fa-trash-can"></i> Xóa năm này
                 </button>
@@ -141,7 +143,6 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-sky-900"><i class="fa-solid fa-user-graduate text-sky-500 mr-2"></i>Thông tin học sinh</h2>
-                    <p class="text-xs text-slate-500 mt-1">Lưu khi bạn chuyển sang ô khác hoặc thoát chế độ sửa.</p>
                 </div>
                 <div id="save-status" class="text-xs font-semibold text-slate-500 flex items-center gap-2"><span class="status-dot status-saved"></span>Đã lưu</div>
             </div>
@@ -309,13 +310,42 @@
         }
 
         const STORAGE_KEY = 'grade_multi_years_v5';
+        const LAST_YEAR_KEY = 'grade_last_selected_year_v1';
+        const HIDE_EVAL_KEY = 'grade_hide_eval_v1';
         let multiYearData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
             "Lớp 6 (2025-2026)": {
                 profile: { name: "", className: "Lớp 6", schoolYear: "2025-2026" },
                 data: getEmptyScores()
             }
         };
-        let currentYearKey = Object.keys(multiYearData)[0];
+        let savedLastYear = localStorage.getItem(LAST_YEAR_KEY);
+        let currentYearKey = (savedLastYear && multiYearData[savedLastYear]) ? savedLastYear : Object.keys(multiYearData)[0];
+        let hideEval = localStorage.getItem(HIDE_EVAL_KEY) === 'true';
+
+        function applyHideEvalUI() {
+            document.body.classList.toggle('hide-eval', hideEval);
+            const btn = document.getElementById('btn-toggle-eval');
+            if (!btn) return;
+            const icon = btn.querySelector('i');
+            const label = btn.querySelector('span');
+            if (hideEval) {
+                btn.classList.remove('bg-sky-50', 'hover:bg-sky-100', 'text-sky-700', 'border-sky-200');
+                btn.classList.add('bg-sky-600', 'hover:bg-sky-700', 'text-white', 'border-sky-600');
+                if (icon) icon.className = 'fa-solid fa-eye';
+                if (label) label.textContent = 'Hiện môn đánh giá';
+            } else {
+                btn.classList.add('bg-sky-50', 'hover:bg-sky-100', 'text-sky-700', 'border-sky-200');
+                btn.classList.remove('bg-sky-600', 'hover:bg-sky-700', 'text-white', 'border-sky-600');
+                if (icon) icon.className = 'fa-solid fa-eye-slash';
+                if (label) label.textContent = 'Thu gọn môn đánh giá';
+            }
+        }
+        applyHideEvalUI();
+        document.getElementById('btn-toggle-eval').addEventListener('click', () => {
+            hideEval = !hideEval;
+            localStorage.setItem(HIDE_EVAL_KEY, hideEval);
+            applyHideEvalUI();
+        });
         let chartBarInstance = null;
         let chartPieInstance = null;
         let isRemoteUpdate = false;
@@ -402,8 +432,12 @@
                     Object.keys(multiYearData).forEach(k => {
                         multiYearData[k].data = migrateData(multiYearData[k].data);
                     });
-                    if (!multiYearData[currentYearKey]) {
+                    let lastSaved = localStorage.getItem(LAST_YEAR_KEY);
+                    if (lastSaved && multiYearData[lastSaved]) {
+                        currentYearKey = lastSaved;
+                    } else if (!multiYearData[currentYearKey]) {
                         currentYearKey = Object.keys(multiYearData)[0];
+                        localStorage.setItem(LAST_YEAR_KEY, currentYearKey);
                     }
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(multiYearData));
                     updateYearDropdown();
@@ -457,6 +491,7 @@
         }
         document.getElementById('select-year').addEventListener('change', function() {
             currentYearKey = this.value;
+            localStorage.setItem(LAST_YEAR_KEY, currentYearKey);
             loadCurrentYearData();
         });
         document.getElementById('btn-add-year').addEventListener('click', () => {
@@ -473,6 +508,7 @@
                 data: getEmptyScores()
             };
             currentYearKey = key;
+            localStorage.setItem(LAST_YEAR_KEY, currentYearKey);
             updateYearDropdown();
             loadCurrentYearData();
             saveData();
@@ -486,6 +522,7 @@
             if (confirm(`Bạn có chắc chắn muốn xóa toàn bộ dữ liệu của "${currentYearKey}" không?`)) {
                 delete multiYearData[currentYearKey];
                 currentYearKey = Object.keys(multiYearData)[0];
+                localStorage.setItem(LAST_YEAR_KEY, currentYearKey);
                 updateYearDropdown();
                 loadCurrentYearData();
                 saveData();
@@ -549,7 +586,7 @@
                 const dtb2 = sub.type === 'score' ? calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx) : null;
 
                 const tr1 = document.createElement('tr');
-                tr1.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
+                tr1.className = (idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40') + (sub.type === 'eval' ? ' eval-row' : '');
                 if (sub.type === 'score') {
                     tr1.innerHTML = `
                         <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
@@ -579,7 +616,7 @@
                 tbody1.appendChild(tr1);
 
                 const tr2 = document.createElement('tr');
-                tr2.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
+                tr2.className = (idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40') + (sub.type === 'eval' ? ' eval-row' : '');
                 if (sub.type === 'score') {
                     tr2.innerHTML = `
                         <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
@@ -609,7 +646,7 @@
                 tbody2.appendChild(tr2);
 
                 const trCN = document.createElement('tr');
-                trCN.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
+                trCN.className = (idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40') + (sub.type === 'eval' ? ' eval-row' : '');
                 if (sub.type === 'score') {
                     trCN.innerHTML = `
                         <td class="py-2.5 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
@@ -639,7 +676,6 @@
             const hk = input.dataset.hk;
             const sub = multiYearData[currentYearKey].data.subjects[row];
             if (!sub) return;
-            const keyName = ['tx1_','tx2_','tx3_','tx4_','gk','ck'][col] + (col >= 4 ? hk : '_' + hk);
             const fixedKey = col === 0 ? 'tx1_' + hk : col === 1 ? 'tx2_' + hk : col === 2 ? 'tx3_' + hk : col === 3 ? 'tx4_' + hk : col === 4 ? 'gk' + hk : 'ck' + hk;
             sub[fixedKey] = input.value;
             if (sub.type === 'eval' && col === 0) sub['eval' + hk] = input.value;
@@ -795,9 +831,11 @@
         loadCurrentYearData();
     </script>
 
-    <!-- Gom Manifest + Service Worker vào trong 1 file HTML -->
+    <!-- Gom Manifest (dùng icon SVG nhúng) + Service Worker vào trong 1 file HTML -->
     <script>
         (function setupInlinePWA() {
+            const svgIconDataUri = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='32' fill='%2360a5fa'/%3E%3Cpath fill='%23fff' d='M32 18L10 28l22 10 18-8.2V42h3.5V28L32 18zm-13.5 16.5V43c0 3.8 6 7 13.5 7s13.5-3.2 13.5-7v-8.5L32 41l-13.5-6.5z'/%3E%3C/svg%3E";
+
             const manifestObj = {
                 name: "Grade",
                 short_name: "Grade",
@@ -807,14 +845,16 @@
                 theme_color: "#0ea5e9",
                 icons: [
                     {
-                        src: "https://cdn.phototourl.com/free/2026-09-01-28ff51b7-99dd-468d-9229-37840d0883be.png",
+                        src: svgIconDataUri,
                         sizes: "192x192",
-                        type: "image/png"
+                        type: "image/svg+xml",
+                        purpose: "any"
                     },
                     {
-                        src: "https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png",
+                        src: svgIconDataUri,
                         sizes: "512x512",
-                        type: "image/png"
+                        type: "image/svg+xml",
+                        purpose: "any"
                     }
                 ]
             };
