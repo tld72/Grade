@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grade</title>
-    <!-- Cấu hình PWA Manifest -->
-    <link rel="manifest" href="manifest.json">
+    <!-- Manifest sẽ được gắn tự động bằng Blob URL -->
+    <meta name="theme-color" content="#0ea5e9">
     <!-- Cấu hình Icon cho PWA -->
     <link rel="icon" type="image/png" sizes="192x192" href="https://cdn.phototourl.com/free/2026-09-01-28ff51b7-99dd-468d-9229-37840d0883be.png">
     <link rel="icon" type="image/png" sizes="512x512" href="https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png">
@@ -25,8 +25,7 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-        
-        /* Giao diện ô điểm chung */
+
         .score-input, .eval-select {
             width: 100%;
             text-align: center;
@@ -36,12 +35,11 @@
             transition: all 0.15s ease-in-out;
         }
 
-        /* Trạng thái CHỈ XEM (mặc định - sạch đẹp, không viền) */
         body:not(.edit-mode) .score-input,
         body:not(.edit-mode) .eval-select {
             border: none;
             background-color: transparent;
-            color: #0369a1; /* sky-700 giống ô ĐTB */
+            color: #0369a1;
             font-weight: 700;
             pointer-events: none;
             -webkit-appearance: none;
@@ -49,10 +47,9 @@
             appearance: none;
         }
         body:not(.edit-mode) .eval-select {
-            color: #047857; /* emerald-700 cho môn đánh giá */
+            color: #047857;
         }
 
-        /* Trạng thái ĐANG SỬA (bấm đúp icon lịch) */
         body.edit-mode .score-input {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
@@ -62,15 +59,15 @@
             pointer-events: auto;
         }
         body.edit-mode .score-input:hover { border-color: #93c5fd; background-color: #ffffff; }
-        body.edit-mode .score-input:focus { 
-            outline: none; 
-            border-color: #0284c7; 
-            background-color: #ffffff; 
-            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); 
+        body.edit-mode .score-input:focus {
+            outline: none;
+            border-color: #0284c7;
+            background-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3);
             font-weight: bold;
         }
         body.edit-mode .score-input.invalid { border-color: #ef4444 !important; background-color: #fef2f2 !important; color: #dc2626 !important; }
-        
+
         body.edit-mode .eval-select {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
@@ -83,7 +80,6 @@
         body.edit-mode .eval-select:hover { border-color: #93c5fd; background: #fff; }
         body.edit-mode .eval-select:focus { outline: none; border-color: #0284c7; background: #fff; box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); }
 
-        /* Icon kích hoạt chế độ sửa */
         .edit-trigger-icon {
             cursor: pointer;
             user-select: none;
@@ -92,13 +88,9 @@
             border-radius: 4px;
             transition: transform 0.15s ease, background-color 0.15s ease;
         }
-        .edit-trigger-icon:active {
-            transform: scale(0.9);
-        }
-        body.edit-mode .edit-trigger-icon {
-            background-color: rgba(255, 255, 255, 0.25);
-        }
-        
+        .edit-trigger-icon:active { transform: scale(0.9); }
+        body.edit-mode .edit-trigger-icon { background-color: rgba(255, 255, 255, 0.25); }
+
         .row-highlight { background-color: #bae6fd !important; }
         .col-stt { width: 45px; }
         .col-mon { width: 140px; }
@@ -190,7 +182,7 @@
                 </div>
             </div>
         </div>
-        
+
         <!-- KHU VỰC BẢNG ĐIỂM -->
         <div id="export-container" class="space-y-6 bg-sky-50 p-1 rounded-lg">
             <!-- HỌC KỲ I -->
@@ -270,6 +262,7 @@
             </div>
         </div>
     </main>
+
     <script>
         const firebaseConfig = {
             apiKey: "AIzaSyCZOeNd4zZXRaeoN7RAF7HoAgWD4BTRA",
@@ -280,7 +273,7 @@
             messagingSenderId: "743409491439",
             appId: "1:743409491439:web:184cc69735b76399d6ea1a"
         };
-        
+
         let db = null;
         try {
             firebase.initializeApp(firebaseConfig);
@@ -288,6 +281,7 @@
         } catch (e) {
             console.log("Firebase lỗi khởi tạo, dữ liệu sẽ lưu tạm trên máy.");
         }
+
         const subjectList = [
             { id: 1, name: 'Toán', type: 'score', maxTx: 4 },
             { id: 2, name: 'Ngữ văn', type: 'score', maxTx: 4 },
@@ -302,6 +296,7 @@
             { id: 11, name: 'HĐTN', type: 'eval' },
             { id: 12, name: 'GDĐP', type: 'eval' }
         ];
+
         function getEmptyScores() {
             return {
                 subjects: subjectList.map(s => ({
@@ -312,6 +307,7 @@
                 }))
             };
         }
+
         const STORAGE_KEY = 'grade_multi_years_v5';
         let multiYearData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
             "Lớp 6 (2025-2026)": {
@@ -324,9 +320,9 @@
         let chartPieInstance = null;
         let isRemoteUpdate = false;
 
-        // === XỬ LÝ CHẾ ĐỘ SỬA (DOUBLE TAP / DOUBLE CLICK) ===
+        // === CHẾ ĐỘ SỬA ẨN (LƯU KHI RỜI Ô) ===
         let isEditMode = false;
-        let hasPendingChanges = false; // Cờ đánh dấu ô hiện tại có thay đổi hay không
+        let hasPendingChanges = false;
 
         function setEditMode(active) {
             isEditMode = active;
@@ -338,7 +334,6 @@
                     document.activeElement.blur();
                 }
                 document.querySelectorAll('tr').forEach(tr => tr.classList.remove('row-highlight'));
-                // Lưu lại nếu còn thay đổi chưa lưu khi thoát
                 if (hasPendingChanges) {
                     updateGlobalCalculationsAndCharts();
                     saveData();
@@ -347,7 +342,6 @@
             }
         }
 
-        // Bấm đúp vào icon lịch để bật chế độ sửa (hỗ trợ cả chuột lẫn cảm ứng iPad)
         let lastTapTime = 0;
         document.querySelectorAll('.edit-trigger-icon').forEach(icon => {
             icon.addEventListener('dblclick', (e) => {
@@ -366,7 +360,6 @@
             });
         });
 
-        // Bấm ra ngoài để thoát chế độ sửa (trừ icon đó và các ô đang nhập điểm)
         document.addEventListener('click', (e) => {
             if (!isEditMode) return;
             const isTrigger = e.target.closest('.edit-trigger-icon');
@@ -399,6 +392,7 @@
         Object.keys(multiYearData).forEach(k => {
             multiYearData[k].data = migrateData(multiYearData[k].data);
         });
+
         if (db) {
             db.ref('grade_multi_data_v5').on('value', (snapshot) => {
                 const val = snapshot.val();
@@ -418,6 +412,7 @@
                 }
             });
         }
+
         function saveData() {
             setSaveStatus('saving', 'Đang lưu...');
             localStorage.setItem(STORAGE_KEY, JSON.stringify(multiYearData));
@@ -509,6 +504,7 @@
             el.addEventListener('input', () => { setSaveStatus('saving', 'Chưa lưu...'); });
             el.addEventListener('change', () => { saveProfile(); });
         });
+
         function calcAverage(tx1, tx2, tx3, tx4, gk, ck, maxTx) {
             let sum = 0, coef = 0;
             const txList = maxTx === 2 ? [tx1, tx2] : [tx1, tx2, tx3, tx4];
@@ -527,8 +523,7 @@
                 coef += 3;
             }
             if (coef === 0) return null;
-            let raw = sum / coef;
-            return Math.round(raw * 10) / 10;
+            return Math.round((sum / coef) * 10) / 10;
         }
         function evaluateHocLuc(listScores, listEvals) {
             if (listScores.length === 0) return '---';
@@ -546,102 +541,73 @@
             const tbody2 = document.getElementById('tbody-hk2');
             const tbodyCN = document.getElementById('tbody-cn');
             if (!tbody1 || !tbody2 || !tbodyCN) return;
-            
+
             tbody1.innerHTML = ''; tbody2.innerHTML = ''; tbodyCN.innerHTML = '';
             currentData.subjects.forEach((sub, idx) => {
                 const maxTx = sub.maxTx || 4;
                 const dtb1 = sub.type === 'score' ? calcAverage(sub.tx1_1, sub.tx2_1, sub.tx3_1, sub.tx4_1, sub.gk1, sub.ck1, maxTx) : null;
                 const dtb2 = sub.type === 'score' ? calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx) : null;
-                
-                // Bảng HKI
+
                 const tr1 = document.createElement('tr');
                 tr1.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
                 if (sub.type === 'score') {
-                    if (maxTx === 2) {
-                        tr1.innerHTML = `
-                            <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
-                            <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_1 || ''}" data-hk="1" data-row="${idx}" data-col="0" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_1 || ''}" data-hk="1" data-row="${idx}" data-col="1" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>
-                            <td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk1 || ''}" data-hk="1" data-row="${idx}" data-col="4" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck1 || ''}" data-hk="1" data-row="${idx}" data-col="5" class="score-input"></td>
-                            <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-1-${idx}">${dtb1 !== null ? dtb1.toFixed(1) : ''}</td>
-                        `;
-                    } else {
-                        tr1.innerHTML = `
-                            <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
-                            <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_1 || ''}" data-hk="1" data-row="${idx}" data-col="0" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_1 || ''}" data-hk="1" data-row="${idx}" data-col="1" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx3_1 || ''}" data-hk="1" data-row="${idx}" data-col="2" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx4_1 || ''}" data-hk="1" data-row="${idx}" data-col="3" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk1 || ''}" data-hk="1" data-row="${idx}" data-col="4" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck1 || ''}" data-hk="1" data-row="${idx}" data-col="5" class="score-input"></td>
-                            <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-1-${idx}">${dtb1 !== null ? dtb1.toFixed(1) : ''}</td>
-                        `;
-                    }
+                    tr1.innerHTML = `
+                        <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
+                        <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_1 || ''}" data-hk="1" data-row="${idx}" data-col="0" class="score-input"></td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_1 || ''}" data-hk="1" data-row="${idx}" data-col="1" class="score-input"></td>
+                        ${maxTx === 2
+                            ? `<td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td><td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>`
+                            : `<td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx3_1 || ''}" data-hk="1" data-row="${idx}" data-col="2" class="score-input"></td><td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx4_1 || ''}" data-hk="1" data-row="${idx}" data-col="3" class="score-input"></td>`
+                        }
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk1 || ''}" data-hk="1" data-row="${idx}" data-col="4" class="score-input"></td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck1 || ''}" data-hk="1" data-row="${idx}" data-col="5" class="score-input"></td>
+                        <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-1-${idx}">${dtb1 !== null ? dtb1.toFixed(1) : ''}</td>
+                    `;
                 } else {
                     tr1.innerHTML = `
                         <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
                         <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="0" class="eval-select"><option value="Đ" ${(sub.tx1_1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx1_1==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="1" class="eval-select"><option value="Đ" ${(sub.tx2_1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx2_1==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="2" class="eval-select"><option value="Đ" ${(sub.tx3_1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx3_1==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="3" class="eval-select"><option value="Đ" ${(sub.tx4_1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx4_1==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="4" class="eval-select"><option value="Đ" ${(sub.gk1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.gk1==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="5" class="eval-select"><option value="Đ" ${(sub.ck1||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.ck1==='CĐ'?'selected':''}>CĐ</option></select></td>
+                        ${[0,1,2,3,4,5].map(c => {
+                            const key = ['tx1_1','tx2_1','tx3_1','tx4_1','gk1','ck1'][c];
+                            const v = sub[key] || 'Đ';
+                            return `<td class="py-1 col-diem border-r border-sky-200"><select data-hk="1" data-row="${idx}" data-col="${c}" class="eval-select"><option value="Đ" ${v==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${v==='CĐ'?'selected':''}>CĐ</option></select></td>`;
+                        }).join('')}
                         <td class="py-2 col-dtb font-bold text-emerald-700 bg-sky-50" id="eval-dtb-1-${idx}">${sub.eval1 || 'Đ'}</td>
                     `;
                 }
                 tbody1.appendChild(tr1);
-                
-                // Bảng HKII
+
                 const tr2 = document.createElement('tr');
                 tr2.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
                 if (sub.type === 'score') {
-                    if (maxTx === 2) {
-                        tr2.innerHTML = `
-                            <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
-                            <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_2 || ''}" data-hk="2" data-row="${idx}" data-col="0" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_2 || ''}" data-hk="2" data-row="${idx}" data-col="1" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>
-                            <td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk2 || ''}" data-hk="2" data-row="${idx}" data-col="4" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck2 || ''}" data-hk="2" data-row="${idx}" data-col="5" class="score-input"></td>
-                            <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-2-${idx}">${dtb2 !== null ? dtb2.toFixed(1) : ''}</td>
-                        `;
-                    } else {
-                        tr2.innerHTML = `
-                            <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
-                            <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_2 || ''}" data-hk="2" data-row="${idx}" data-col="0" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_2 || ''}" data-hk="2" data-row="${idx}" data-col="1" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx3_2 || ''}" data-hk="2" data-row="${idx}" data-col="2" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx4_2 || ''}" data-hk="2" data-row="${idx}" data-col="3" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk2 || ''}" data-hk="2" data-row="${idx}" data-col="4" class="score-input"></td>
-                            <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck2 || ''}" data-hk="2" data-row="${idx}" data-col="5" class="score-input"></td>
-                            <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-2-${idx}">${dtb2 !== null ? dtb2.toFixed(1) : ''}</td>
-                        `;
-                    }
+                    tr2.innerHTML = `
+                        <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
+                        <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx1_2 || ''}" data-hk="2" data-row="${idx}" data-col="0" class="score-input"></td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx2_2 || ''}" data-hk="2" data-row="${idx}" data-col="1" class="score-input"></td>
+                        ${maxTx === 2
+                            ? `<td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td><td class="py-1 col-diem border-r border-sky-200 bg-slate-100 text-slate-400 select-none">-</td>`
+                            : `<td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx3_2 || ''}" data-hk="2" data-row="${idx}" data-col="2" class="score-input"></td><td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.tx4_2 || ''}" data-hk="2" data-row="${idx}" data-col="3" class="score-input"></td>`
+                        }
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.gk2 || ''}" data-hk="2" data-row="${idx}" data-col="4" class="score-input"></td>
+                        <td class="py-1 col-diem border-r border-sky-200"><input type="text" value="${sub.ck2 || ''}" data-hk="2" data-row="${idx}" data-col="5" class="score-input"></td>
+                        <td class="py-2 col-dtb font-bold text-sky-700 bg-sky-50" id="dtb-2-${idx}">${dtb2 !== null ? dtb2.toFixed(1) : ''}</td>
+                    `;
                 } else {
                     tr2.innerHTML = `
                         <td class="py-2 col-stt text-slate-500 border-r border-sky-200">${sub.id}</td>
                         <td class="py-2 col-mon text-left px-3 font-bold text-sky-900 border-r border-sky-200">${sub.name}</td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="0" class="eval-select"><option value="Đ" ${(sub.tx1_2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx1_2==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="1" class="eval-select"><option value="Đ" ${(sub.tx2_2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx2_2==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="2" class="eval-select"><option value="Đ" ${(sub.tx3_2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx3_2==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="3" class="eval-select"><option value="Đ" ${(sub.tx4_2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.tx4_2==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="4" class="eval-select"><option value="Đ" ${(sub.gk2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.gk2==='CĐ'?'selected':''}>CĐ</option></select></td>
-                        <td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="5" class="eval-select"><option value="Đ" ${(sub.ck2||'Đ')==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${sub.ck2==='CĐ'?'selected':''}>CĐ</option></select></td>
+                        ${[0,1,2,3,4,5].map(c => {
+                            const key = ['tx1_2','tx2_2','tx3_2','tx4_2','gk2','ck2'][c];
+                            const v = sub[key] || 'Đ';
+                            return `<td class="py-1 col-diem border-r border-sky-200"><select data-hk="2" data-row="${idx}" data-col="${c}" class="eval-select"><option value="Đ" ${v==='Đ'?'selected':''}>Đ</option><option value="CĐ" ${v==='CĐ'?'selected':''}>CĐ</option></select></td>`;
+                        }).join('')}
                         <td class="py-2 col-dtb font-bold text-emerald-700 bg-sky-50" id="eval-dtb-2-${idx}">${sub.eval2 || 'Đ'}</td>
                     `;
                 }
                 tbody2.appendChild(tr2);
-                
-                // Bảng Cả Năm
+
                 const trCN = document.createElement('tr');
                 trCN.className = idx % 2 === 0 ? 'bg-white' : 'bg-sky-50/40';
                 if (sub.type === 'score') {
@@ -665,46 +631,29 @@
             });
         }
 
-        // Khi ĐANG GÕ: chỉ cập nhật điểm tạm thời và ĐTB của dòng đó (KHÔNG tự động lưu theo thời gian)
         document.body.addEventListener('input', function(e) {
             const input = e.target;
             if (!input.classList.contains('score-input') && !input.classList.contains('eval-select')) return;
             const row = parseInt(input.dataset.row);
             const col = parseInt(input.dataset.col);
             const hk = input.dataset.hk;
-            const currentData = multiYearData[currentYearKey].data;
-            const sub = currentData.subjects[row];
+            const sub = multiYearData[currentYearKey].data.subjects[row];
             if (!sub) return;
-            let val = input.value;
-            let keyName = '';
-            if (col === 0) keyName = 'tx1_' + hk;
-            else if (col === 1) keyName = 'tx2_' + hk;
-            else if (col === 2) keyName = 'tx3_' + hk;
-            else if (col === 3) keyName = 'tx4_' + hk;
-            else if (col === 4) keyName = 'gk' + hk;
-            else if (col === 5) keyName = 'ck' + hk;
-            if (sub.type === 'eval' && col === 0) {
-                sub['eval' + hk] = val;
-            }
-            sub[keyName] = val;
+            const keyName = ['tx1_','tx2_','tx3_','tx4_','gk','ck'][col] + (col >= 4 ? hk : '_' + hk);
+            const fixedKey = col === 0 ? 'tx1_' + hk : col === 1 ? 'tx2_' + hk : col === 2 ? 'tx3_' + hk : col === 3 ? 'tx4_' + hk : col === 4 ? 'gk' + hk : 'ck' + hk;
+            sub[fixedKey] = input.value;
+            if (sub.type === 'eval' && col === 0) sub['eval' + hk] = input.value;
+
             if (input.classList.contains('score-input')) {
-                if (val.trim() !== '' && val !== '.') {
-                    const num = parseFloat(val);
-                    if (isNaN(num) || num < 0 || num > 10) {
-                        input.classList.add('invalid');
-                    } else {
-                        input.classList.remove('invalid');
-                    }
-                } else {
-                    input.classList.remove('invalid');
-                }
+                const v = input.value.trim();
+                const num = parseFloat(v);
+                input.classList.toggle('invalid', v !== '' && v !== '.' && (isNaN(num) || num < 0 || num > 10));
             }
             updateSingleRowCalculation(row, hk);
             hasPendingChanges = true;
             setSaveStatus('saving', 'Chưa lưu...');
         });
 
-        // Khi RỜI KHỎI Ô (nhảy qua ô khác hoặc bấm ra ngoài): lúc này mới lưu & cập nhật toàn cục
         document.body.addEventListener('focusout', function(e) {
             const input = e.target;
             if (input.classList.contains('score-input') || input.classList.contains('eval-select')) {
@@ -718,7 +667,6 @@
             }
         });
 
-        // Với thẻ <select> Đ/CĐ: lưu ngay khi người dùng chọn giá trị khác
         document.body.addEventListener('change', function(e) {
             const input = e.target;
             if (input.classList.contains('eval-select') && hasPendingChanges) {
@@ -729,85 +677,62 @@
         });
 
         function updateSingleRowCalculation(rowIdx, hk) {
-            const currentData = multiYearData[currentYearKey].data;
-            const sub = currentData.subjects[rowIdx];
+            const sub = multiYearData[currentYearKey].data.subjects[rowIdx];
             if (!sub) return;
             if (sub.type === 'score') {
-                const maxTx = sub.maxTx || 4;
-                const dtb = calcAverage(sub['tx1_' + hk], sub['tx2_' + hk], sub['tx3_' + hk], sub['tx4_' + hk], sub['gk' + hk], sub['ck' + hk], maxTx);
+                const dtb = calcAverage(sub['tx1_' + hk], sub['tx2_' + hk], sub['tx3_' + hk], sub['tx4_' + hk], sub['gk' + hk], sub['ck' + hk], sub.maxTx || 4);
                 const cell = document.getElementById(`dtb-${hk}-${rowIdx}`);
-                if (cell) {
-                    cell.innerText = dtb !== null ? dtb.toFixed(1) : '';
-                }
+                if (cell) cell.innerText = dtb !== null ? dtb.toFixed(1) : '';
             } else {
                 const evalCell = document.getElementById(`eval-dtb-${hk}-${rowIdx}`);
-                if (evalCell) {
-                    evalCell.innerText = (hk === '1' ? sub.eval1 : sub.eval2) || 'Đ';
-                }
+                if (evalCell) evalCell.innerText = (hk === '1' ? sub.eval1 : sub.eval2) || 'Đ';
             }
         }
+
         function updateGlobalCalculationsAndCharts() {
             const currentData = multiYearData[currentYearKey].data;
-            let listDTB1 = [], listDTB2 = [], listCN = [];
-            let listEval1 = [], listEval2 = [];
-            let chartLabels = [];
-            let chartDataHK1 = [];
-            let chartDataHK2 = [];
+            let listDTB1 = [], listDTB2 = [], listCN = [], listEval1 = [], listEval2 = [];
+            let chartLabels = [], chartDataHK1 = [], chartDataHK2 = [];
             currentData.subjects.forEach((sub, idx) => {
-                const maxTx = sub.maxTx || 4;
-                const dtb1 = sub.type === 'score' ? calcAverage(sub.tx1_1, sub.tx2_1, sub.tx3_1, sub.tx4_1, sub.gk1, sub.ck1, maxTx) : null;
-                const dtb2 = sub.type === 'score' ? calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx) : null;
                 if (sub.type === 'score') {
-                    const cell1 = document.getElementById(`dtb-1-${idx}`);
-                    if (cell1) cell1.innerText = dtb1 !== null ? dtb1.toFixed(1) : '';
-                    const cell2 = document.getElementById(`dtb-2-${idx}`);
-                    if (cell2) cell2.innerText = dtb2 !== null ? dtb2.toFixed(1) : '';
+                    const maxTx = sub.maxTx || 4;
+                    const dtb1 = calcAverage(sub.tx1_1, sub.tx2_1, sub.tx3_1, sub.tx4_1, sub.gk1, sub.ck1, maxTx);
+                    const dtb2 = calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx);
+                    const c1 = document.getElementById(`dtb-1-${idx}`); if (c1) c1.innerText = dtb1 !== null ? dtb1.toFixed(1) : '';
+                    const c2 = document.getElementById(`dtb-2-${idx}`); if (c2) c2.innerText = dtb2 !== null ? dtb2.toFixed(1) : '';
                     if (dtb1 !== null) listDTB1.push(dtb1);
                     if (dtb2 !== null) listDTB2.push(dtb2);
-                    let dtbCN = null;
-                    if (dtb1 !== null && dtb2 !== null) {
-                        dtbCN = Math.round(((dtb1 + dtb2 * 2) / 3) * 10) / 10;
-                    } else if (dtb1 !== null) {
-                        dtbCN = dtb1;
-                    } else if (dtb2 !== null) {
-                        dtbCN = dtb2;
-                    }
+                    const dtbCN = (dtb1 !== null && dtb2 !== null) ? Math.round(((dtb1 + dtb2 * 2) / 3) * 10) / 10 : (dtb1 ?? dtb2);
                     if (dtbCN !== null) listCN.push(dtbCN);
-                    const cn1 = document.getElementById(`cn-dtb1-${idx}`);
-                    if (cn1) cn1.innerText = dtb1 !== null ? dtb1.toFixed(1) : '-';
-                    const cn2 = document.getElementById(`cn-dtb2-${idx}`);
-                    if (cn2) cn2.innerText = dtb2 !== null ? dtb2.toFixed(1) : '-';
-                    const cnTotal = document.getElementById(`dtb-cn-${idx}`);
-                    if (cnTotal) cnTotal.innerText = dtbCN !== null ? dtbCN.toFixed(1) : '-';
+                    const cn1 = document.getElementById(`cn-dtb1-${idx}`); if (cn1) cn1.innerText = dtb1 !== null ? dtb1.toFixed(1) : '-';
+                    const cn2 = document.getElementById(`cn-dtb2-${idx}`); if (cn2) cn2.innerText = dtb2 !== null ? dtb2.toFixed(1) : '-';
+                    const cnT = document.getElementById(`dtb-cn-${idx}`); if (cnT) cnT.innerText = dtbCN !== null ? dtbCN.toFixed(1) : '-';
                     chartLabels.push(sub.name);
-                    chartDataHK1.push(dtb1 !== null ? dtb1 : 0);
-                    chartDataHK2.push(dtb2 !== null ? dtb2 : 0);
+                    chartDataHK1.push(dtb1 ?? 0);
+                    chartDataHK2.push(dtb2 ?? 0);
                 } else {
                     listEval1.push(sub.eval1 || 'Đ');
                     listEval2.push(sub.eval2 || 'Đ');
-                    const eval1Cell = document.getElementById(`eval-dtb-1-${idx}`);
-                    if (eval1Cell) eval1Cell.innerText = sub.eval1 || 'Đ';
-                    const eval2Cell = document.getElementById(`eval-dtb-2-${idx}`);
-                    if (eval2Cell) eval2Cell.innerText = sub.eval2 || 'Đ';
-                    const cnEval1 = document.getElementById(`cn-eval1-${idx}`);
-                    if (cnEval1) cnEval1.innerText = sub.eval1 || 'Đ';
-                    const cnEval2 = document.getElementById(`cn-eval2-${idx}`);
-                    if (cnEval2) cnEval2.innerText = sub.eval2 || 'Đ';
+                    ['1','2'].forEach(hk => {
+                        const ev = sub['eval' + hk] || 'Đ';
+                        const eCell = document.getElementById(`eval-dtb-${hk}-${idx}`); if (eCell) eCell.innerText = ev;
+                        const cCell = document.getElementById(`cn-eval${hk}-${idx}`); if (cCell) cCell.innerText = ev;
+                    });
                 }
             });
-            const avg1 = listDTB1.length ? (Math.round((listDTB1.reduce((a, b) => a + b, 0) / listDTB1.length) * 10) / 10).toFixed(1) : '---';
-            const avg2 = listDTB2.length ? (Math.round((listDTB2.reduce((a, b) => a + b, 0) / listDTB2.length) * 10) / 10).toFixed(1) : '---';
-            const avgCNTotal = listCN.length ? (Math.round((listCN.reduce((a, b) => a + b, 0) / listCN.length) * 10) / 10).toFixed(1) : '---';
+            const avg1 = listDTB1.length ? (Math.round((listDTB1.reduce((a,b)=>a+b,0)/listDTB1.length)*10)/10).toFixed(1) : '---';
+            const avg2 = listDTB2.length ? (Math.round((listDTB2.reduce((a,b)=>a+b,0)/listDTB2.length)*10)/10).toFixed(1) : '---';
+            const avgCN = listCN.length ? (Math.round((listCN.reduce((a,b)=>a+b,0)/listCN.length)*10)/10).toFixed(1) : '---';
             document.getElementById('label-dtb-hk1').innerText = 'ĐTB HKI: ' + avg1;
             document.getElementById('label-dtb-hk2').innerText = 'ĐTB HKII: ' + avg2;
-            document.getElementById('label-dtb-cn-total').innerText = 'ĐTB cả năm: ' + avgCNTotal;
-            
+            document.getElementById('label-dtb-cn-total').innerText = 'ĐTB cả năm: ' + avgCN;
             document.getElementById('val-dtb-hk1').innerText = avg1;
             document.getElementById('val-dtb-hk2').innerText = avg2;
             document.getElementById('val-hl-hk1').innerText = evaluateHocLuc(listDTB1, listEval1);
             document.getElementById('val-hl-hk2').innerText = evaluateHocLuc(listDTB2, listEval2);
             renderCharts(chartLabels, chartDataHK1, chartDataHK2, listCN);
         }
+
         document.body.addEventListener('focusin', function(e) {
             const input = e.target;
             if (isEditMode && (input.classList.contains('score-input') || input.classList.contains('eval-select'))) {
@@ -815,84 +740,46 @@
                 input.closest('tr').classList.add('row-highlight');
             }
         });
+
         document.body.addEventListener('keydown', function(e) {
             if (!isEditMode) return;
             const input = e.target;
             if (!input.classList.contains('score-input') && !input.classList.contains('eval-select')) return;
-            const row = parseInt(input.dataset.row);
-            const col = parseInt(input.dataset.col);
+            let row = parseInt(input.dataset.row), col = parseInt(input.dataset.col);
             const hk = input.dataset.hk;
-            const currentData = multiYearData[currentYearKey].data;
-            let targetRow = row;
-            let targetCol = col;
-            if (e.key === 'ArrowUp') targetRow = Math.max(0, row - 1);
-            else if (e.key === 'ArrowDown' || e.key === 'Enter') targetRow = Math.min(subjectList.length - 1, row + 1);
-            else if (e.key === 'ArrowLeft') targetCol = Math.max(0, col - 1);
-            else if (e.key === 'ArrowRight' || e.key === 'Tab') targetCol = Math.min(5, col + 1);
+            if (e.key === 'ArrowUp') row = Math.max(0, row - 1);
+            else if (e.key === 'ArrowDown' || e.key === 'Enter') row = Math.min(subjectList.length - 1, row + 1);
+            else if (e.key === 'ArrowLeft') col = Math.max(0, col - 1);
+            else if (e.key === 'ArrowRight' || e.key === 'Tab') col = Math.min(5, col + 1);
             else return;
-            
             e.preventDefault();
-            
-            const targetSub = currentData.subjects[targetRow];
-            if (targetSub.type === 'score' && targetSub.maxTx === 2 && (targetCol === 2 || targetCol === 3)) {
-                if (e.key === 'ArrowLeft') targetCol = 1;
-                else targetCol = 4;
+            const targetSub = multiYearData[currentYearKey].data.subjects[row];
+            if (targetSub.type === 'score' && targetSub.maxTx === 2 && (col === 2 || col === 3)) {
+                col = e.key === 'ArrowLeft' ? 1 : 4;
             }
-            const targetEl = document.querySelector(`[data-hk="${hk}"][data-row="${targetRow}"][data-col="${targetCol}"]`);
-            if (targetEl) {
-                targetEl.focus();
-                if (targetEl.select) targetEl.select();
-            }
+            const targetEl = document.querySelector(`[data-hk="${hk}"][data-row="${row}"][data-col="${col}"]`);
+            if (targetEl) { targetEl.focus(); if (targetEl.select) targetEl.select(); }
         });
+
         function renderCharts(labels, hk1Data, hk2Data, cnList) {
-            const canvasScores = document.getElementById('chart-scores');
-            const canvasPie = document.getElementById('chart-pie');
-            if (!canvasScores || !canvasPie) return;
-            const ctxBar = canvasScores.getContext('2d');
+            const cBar = document.getElementById('chart-scores'), cPie = document.getElementById('chart-pie');
+            if (!cBar || !cPie) return;
             if (chartBarInstance) chartBarInstance.destroy();
-            chartBarInstance = new Chart(ctxBar, {
+            chartBarInstance = new Chart(cBar.getContext('2d'), {
                 type: 'bar',
-                data: {
-                    labels: labels,
-                    datasets: [
-                        { label: 'HKI', data: hk1Data, backgroundColor: '#38bdf8' },
-                        { label: 'HKII', data: hk2Data, backgroundColor: '#0284c7' }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    scales: { y: { min: 0, max: 10 } },
-                    plugins: { legend: { position: 'top' } }
-                }
+                data: { labels, datasets: [{ label: 'HKI', data: hk1Data, backgroundColor: '#38bdf8' }, { label: 'HKII', data: hk2Data, backgroundColor: '#0284c7' }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { min: 0, max: 10 } }, plugins: { legend: { position: 'top' } } }
             });
-            let gioii = 0, kha = 0, tb = 0, yeu = 0;
-            cnList.forEach(v => {
-                if (v >= 8.0) gioii++;
-                else if (v >= 6.5) kha++;
-                else if (v >= 5.0) tb++;
-                else yeu++;
-            });
-            const ctxPie = canvasPie.getContext('2d');
+            let g = 0, k = 0, t = 0, y = 0;
+            cnList.forEach(v => v >= 8 ? g++ : v >= 6.5 ? k++ : v >= 5 ? t++ : y++);
             if (chartPieInstance) chartPieInstance.destroy();
-            chartPieInstance = new Chart(ctxPie, {
+            chartPieInstance = new Chart(cPie.getContext('2d'), {
                 type: 'doughnut',
-                data: {
-                    labels: ['Giỏi (>=8.0)', 'Khá (6.5-7.9)', 'TB (5.0-6.4)', 'Yếu (<5.0)'],
-                    datasets: [{
-                        data: [gioii, kha, tb, yeu],
-                        backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444']
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
-                    }
-                }
+                data: { labels: ['Giỏi (>=8.0)', 'Khá (6.5-7.9)', 'TB (5.0-6.4)', 'Yếu (<5.0)'], datasets: [{ data: [g, k, t, y], backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444'] }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } } }
             });
         }
+
         const resetBtn = document.getElementById('btn-reset');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => {
@@ -903,18 +790,91 @@
                 }
             });
         }
+
         updateYearDropdown();
         loadCurrentYearData();
     </script>
-    <!-- Đăng ký Service Worker -->
+
+    <!-- Gom Manifest + Service Worker vào trong 1 file HTML -->
     <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then((reg) => console.log('Service Worker registered!', reg))
-                    .catch((err) => console.log('Service Worker registration failed', err));
-            });
-        }
+        (function setupInlinePWA() {
+            const manifestObj = {
+                name: "Grade",
+                short_name: "Grade",
+                start_url: "./",
+                display: "standalone",
+                background_color: "#f0f9ff",
+                theme_color: "#0ea5e9",
+                icons: [
+                    {
+                        src: "https://cdn.phototourl.com/free/2026-09-01-28ff51b7-99dd-468d-9229-37840d0883be.png",
+                        sizes: "192x192",
+                        type: "image/png"
+                    },
+                    {
+                        src: "https://cdn.phototourl.com/free/2026-09-01-cdfe5afb-319f-4b49-8b42-fc6bd4e9585c.png",
+                        sizes: "512x512",
+                        type: "image/png"
+                    }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+            const manifestUrl = URL.createObjectURL(manifestBlob);
+            const linkEl = document.createElement("link");
+            linkEl.rel = "manifest";
+            linkEl.href = manifestUrl;
+            document.head.appendChild(linkEl);
+
+            const isSecureHost = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
+            if ("serviceWorker" in navigator && isSecureHost) {
+                const swCode = `
+                    const CACHE_NAME = 'grade-cache-v5';
+                    const urlsToCache = [
+                        './',
+                        'https://cdn.tailwindcss.com',
+                        'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
+                        'https://cdn.jsdelivr.net/npm/chart.js',
+                        'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                        'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
+                        'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
+                    ];
+
+                    self.addEventListener('install', event => {
+                        event.waitUntil(
+                            caches.open(CACHE_NAME).then(cache => cache.addAll(urlsToCache).catch(() => {}))
+                        );
+                        self.skipWaiting();
+                    });
+
+                    self.addEventListener('activate', event => {
+                        event.waitUntil(
+                            caches.keys().then(keys => Promise.all(
+                                keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k))
+                            ))
+                        );
+                        self.clients.claim();
+                    });
+
+                    self.addEventListener('fetch', event => {
+                        if (event.request.method !== 'GET') return;
+                        event.respondWith(
+                            caches.match(event.request).then(cached => {
+                                return cached || fetch(event.request).catch(() => caches.match('./'));
+                            })
+                        );
+                    });
+                `;
+                const swBlob = new Blob([swCode], { type: "application/javascript" });
+                const swUrl = URL.createObjectURL(swBlob);
+
+                window.addEventListener("load", () => {
+                    navigator.serviceWorker.register(swUrl)
+                        .then(() => console.log("Inline Service Worker registered!"))
+                        .catch((err) => console.log("Inline Service Worker skipped/failed:", err));
+                });
+            }
+        })();
     </script>
 </body>
 </html>
