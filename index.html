@@ -26,41 +26,78 @@
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
         body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
         
-        .score-input {
+        /* Giao diện ô điểm chung */
+        .score-input, .eval-select {
             width: 100%;
             text-align: center;
+            text-align-last: center;
             padding: 8px 0;
+            font-size: 14px;
+            transition: all 0.15s ease-in-out;
+        }
+
+        /* Trạng thái CHỈ XEM (mặc định - sạch đẹp, không viền) */
+        body:not(.edit-mode) .score-input,
+        body:not(.edit-mode) .eval-select {
+            border: none;
+            background-color: transparent;
+            color: #0369a1; /* sky-700 giống ô ĐTB */
+            font-weight: 700;
+            pointer-events: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+        body:not(.edit-mode) .eval-select {
+            color: #047857; /* emerald-700 cho môn đánh giá */
+        }
+
+        /* Trạng thái ĐANG SỬA (bấm đúp icon lịch) */
+        body.edit-mode .score-input {
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             background-color: #f8fafc;
-            font-size: 14px;
             font-weight: 500;
-            transition: all 0.15s ease-in-out;
+            color: #1e293b;
+            pointer-events: auto;
         }
-        .score-input:hover { border-color: #93c5fd; background-color: #ffffff; }
-        .score-input:focus { 
+        body.edit-mode .score-input:hover { border-color: #93c5fd; background-color: #ffffff; }
+        body.edit-mode .score-input:focus { 
             outline: none; 
             border-color: #0284c7; 
             background-color: #ffffff; 
             box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); 
             font-weight: bold;
         }
-        .score-input.invalid { border-color: #ef4444 !important; background-color: #fef2f2 !important; color: #dc2626 !important; }
+        body.edit-mode .score-input.invalid { border-color: #ef4444 !important; background-color: #fef2f2 !important; color: #dc2626 !important; }
         
-        .eval-select {
-            width: 100%;
-            text-align-last: center;
-            text-align: center;
+        body.edit-mode .eval-select {
             background: #f8fafc;
             border: 1px solid #cbd5e1;
             border-radius: 6px;
             font-weight: 600;
-            font-size: 14px;
+            color: #1e293b;
             cursor: pointer;
-            padding: 8px 0;
+            pointer-events: auto;
         }
-        .eval-select:hover { border-color: #93c5fd; background: #fff; }
-        .eval-select:focus { outline: none; border-color: #0284c7; background: #fff; box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); }
+        body.edit-mode .eval-select:hover { border-color: #93c5fd; background: #fff; }
+        body.edit-mode .eval-select:focus { outline: none; border-color: #0284c7; background: #fff; box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.3); }
+
+        /* Icon kích hoạt chế độ sửa */
+        .edit-trigger-icon {
+            cursor: pointer;
+            user-select: none;
+            -webkit-user-select: none;
+            padding: 2px 4px;
+            border-radius: 4px;
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        .edit-trigger-icon:active {
+            transform: scale(0.9);
+        }
+        body.edit-mode .edit-trigger-icon {
+            background-color: rgba(255, 255, 255, 0.25);
+        }
         
         .row-highlight { background-color: #bae6fd !important; }
         .col-stt { width: 45px; }
@@ -112,7 +149,7 @@
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-sky-900"><i class="fa-solid fa-user-graduate text-sky-500 mr-2"></i>Thông tin học sinh</h2>
-                    <p class="text-xs text-slate-500 mt-1">Lưu tự động theo từng năm học trên thiết bị của bạn.</p>
+                    <p class="text-xs text-slate-500 mt-1">Lưu khi bạn chuyển sang ô khác hoặc thoát chế độ sửa.</p>
                 </div>
                 <div id="save-status" class="text-xs font-semibold text-slate-500 flex items-center gap-2"><span class="status-dot status-saved"></span>Đã lưu</div>
             </div>
@@ -159,7 +196,9 @@
             <!-- HỌC KỲ I -->
             <div id="section-hk1" class="bg-white rounded-lg border border-sky-300 shadow-sm overflow-hidden">
                 <div class="bg-sky-400 text-white px-4 py-2.5 font-bold flex items-center justify-between">
-                    <span><i class="fa-regular fa-calendar-check mr-2"></i> HỌC KỲ I</span>
+                    <span class="flex items-center">
+                        <i class="fa-regular fa-calendar-check mr-2 edit-trigger-icon" title="Bấm đúp để sửa điểm"></i> HỌC KỲ I
+                    </span>
                     <span id="label-dtb-hk1" class="text-xs bg-sky-600 px-2.5 py-1 rounded-full">ĐTB HKI: ---</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -184,7 +223,9 @@
             <!-- HỌC KỲ II -->
             <div id="section-hk2" class="bg-white rounded-lg border border-sky-300 shadow-sm overflow-hidden">
                 <div class="bg-sky-400 text-white px-4 py-2.5 font-bold flex items-center justify-between">
-                    <span><i class="fa-regular fa-calendar-check mr-2"></i> HỌC KỲ II</span>
+                    <span class="flex items-center">
+                        <i class="fa-regular fa-calendar-check mr-2 edit-trigger-icon" title="Bấm đúp để sửa điểm"></i> HỌC KỲ II
+                    </span>
                     <span id="label-dtb-hk2" class="text-xs bg-sky-600 px-2.5 py-1 rounded-full">ĐTB HKII: ---</span>
                 </div>
                 <div class="overflow-x-auto">
@@ -282,6 +323,59 @@
         let chartBarInstance = null;
         let chartPieInstance = null;
         let isRemoteUpdate = false;
+
+        // === XỬ LÝ CHẾ ĐỘ SỬA (DOUBLE TAP / DOUBLE CLICK) ===
+        let isEditMode = false;
+        let hasPendingChanges = false; // Cờ đánh dấu ô hiện tại có thay đổi hay không
+
+        function setEditMode(active) {
+            isEditMode = active;
+            if (isEditMode) {
+                document.body.classList.add('edit-mode');
+            } else {
+                document.body.classList.remove('edit-mode');
+                if (document.activeElement && (document.activeElement.classList.contains('score-input') || document.activeElement.classList.contains('eval-select'))) {
+                    document.activeElement.blur();
+                }
+                document.querySelectorAll('tr').forEach(tr => tr.classList.remove('row-highlight'));
+                // Lưu lại nếu còn thay đổi chưa lưu khi thoát
+                if (hasPendingChanges) {
+                    updateGlobalCalculationsAndCharts();
+                    saveData();
+                    hasPendingChanges = false;
+                }
+            }
+        }
+
+        // Bấm đúp vào icon lịch để bật chế độ sửa (hỗ trợ cả chuột lẫn cảm ứng iPad)
+        let lastTapTime = 0;
+        document.querySelectorAll('.edit-trigger-icon').forEach(icon => {
+            icon.addEventListener('dblclick', (e) => {
+                e.stopPropagation();
+                setEditMode(true);
+            });
+            icon.addEventListener('touchend', (e) => {
+                const currentTime = new Date().getTime();
+                const tapLength = currentTime - lastTapTime;
+                if (tapLength < 350 && tapLength > 0) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setEditMode(true);
+                }
+                lastTapTime = currentTime;
+            });
+        });
+
+        // Bấm ra ngoài để thoát chế độ sửa (trừ icon đó và các ô đang nhập điểm)
+        document.addEventListener('click', (e) => {
+            if (!isEditMode) return;
+            const isTrigger = e.target.closest('.edit-trigger-icon');
+            const isInput = e.target.closest('.score-input') || e.target.closest('.eval-select');
+            if (!isTrigger && !isInput) {
+                setEditMode(false);
+            }
+        });
+
         function migrateData(dataObj) {
             if (!dataObj || !dataObj.subjects) return getEmptyScores();
             subjectList.forEach(s => {
@@ -412,7 +506,8 @@
             saveData();
         }
         document.querySelectorAll('#student-name, #student-class, #school-year').forEach(el => {
-            el.addEventListener('input', () => { saveProfile(); setSaveStatus('saved', 'Đã lưu'); });
+            el.addEventListener('input', () => { setSaveStatus('saving', 'Chưa lưu...'); });
+            el.addEventListener('change', () => { saveProfile(); });
         });
         function calcAverage(tx1, tx2, tx3, tx4, gk, ck, maxTx) {
             let sum = 0, coef = 0;
@@ -445,7 +540,6 @@
             if (avg >= 5.0 && minScore >= 3.5 && listEvals.filter(e => e === 'CĐ').length <= 1) return 'Đạt';
             return 'Chưa đạt';
         }
-        // Render khung HTML tĩnh và tính toán sẵn ĐTB ban đầu
         function renderTables() {
             const currentData = multiYearData[currentYearKey].data;
             const tbody1 = document.getElementById('tbody-hk1');
@@ -456,8 +550,6 @@
             tbody1.innerHTML = ''; tbody2.innerHTML = ''; tbodyCN.innerHTML = '';
             currentData.subjects.forEach((sub, idx) => {
                 const maxTx = sub.maxTx || 4;
-                
-                // Tính toán ĐTB sẵn khi render
                 const dtb1 = sub.type === 'score' ? calcAverage(sub.tx1_1, sub.tx2_1, sub.tx3_1, sub.tx4_1, sub.gk1, sub.ck1, maxTx) : null;
                 const dtb2 = sub.type === 'score' ? calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx) : null;
                 
@@ -572,9 +664,8 @@
                 tbodyCN.appendChild(trCN);
             });
         }
-        // Xử lý sự kiện input tối ưu hóa (Tính ngay lập tức cho dòng đó và Debounce cho toàn cục)
-        let updateTimer = null;
-        
+
+        // Khi ĐANG GÕ: chỉ cập nhật điểm tạm thời và ĐTB của dòng đó (KHÔNG tự động lưu theo thời gian)
         document.body.addEventListener('input', function(e) {
             const input = e.target;
             if (!input.classList.contains('score-input') && !input.classList.contains('eval-select')) return;
@@ -608,16 +699,35 @@
                     input.classList.remove('invalid');
                 }
             }
-            // Tính ngay lập tức điểm trung bình của riêng hàng đang gõ để hiển thị trực quan
             updateSingleRowCalculation(row, hk);
-            // Dùng Debounce ngầm để cập nhật biểu đồ, điểm cả năm và lưu Database sau khi ngừng gõ 400ms
-            clearTimeout(updateTimer);
-            updateTimer = setTimeout(() => {
+            hasPendingChanges = true;
+            setSaveStatus('saving', 'Chưa lưu...');
+        });
+
+        // Khi RỜI KHỎI Ô (nhảy qua ô khác hoặc bấm ra ngoài): lúc này mới lưu & cập nhật toàn cục
+        document.body.addEventListener('focusout', function(e) {
+            const input = e.target;
+            if (input.classList.contains('score-input') || input.classList.contains('eval-select')) {
+                const tr = input.closest('tr');
+                if (tr) tr.classList.remove('row-highlight');
+                if (hasPendingChanges) {
+                    updateGlobalCalculationsAndCharts();
+                    saveData();
+                    hasPendingChanges = false;
+                }
+            }
+        });
+
+        // Với thẻ <select> Đ/CĐ: lưu ngay khi người dùng chọn giá trị khác
+        document.body.addEventListener('change', function(e) {
+            const input = e.target;
+            if (input.classList.contains('eval-select') && hasPendingChanges) {
                 updateGlobalCalculationsAndCharts();
                 saveData();
-            }, 400);
+                hasPendingChanges = false;
+            }
         });
-        // Hàm tính toán riêng cho 1 dòng khi đang gõ
+
         function updateSingleRowCalculation(rowIdx, hk) {
             const currentData = multiYearData[currentYearKey].data;
             const sub = currentData.subjects[rowIdx];
@@ -625,7 +735,6 @@
             if (sub.type === 'score') {
                 const maxTx = sub.maxTx || 4;
                 const dtb = calcAverage(sub['tx1_' + hk], sub['tx2_' + hk], sub['tx3_' + hk], sub['tx4_' + hk], sub['gk' + hk], sub['ck' + hk], maxTx);
-                
                 const cell = document.getElementById(`dtb-${hk}-${rowIdx}`);
                 if (cell) {
                     cell.innerText = dtb !== null ? dtb.toFixed(1) : '';
@@ -637,7 +746,6 @@
                 }
             }
         }
-        // Hàm tổng kết toàn bộ (chạy ngầm để cập nhật điểm cả năm, xếp loại và biểu đồ)
         function updateGlobalCalculationsAndCharts() {
             const currentData = multiYearData[currentYearKey].data;
             let listDTB1 = [], listDTB2 = [], listCN = [];
@@ -649,7 +757,6 @@
                 const maxTx = sub.maxTx || 4;
                 const dtb1 = sub.type === 'score' ? calcAverage(sub.tx1_1, sub.tx2_1, sub.tx3_1, sub.tx4_1, sub.gk1, sub.ck1, maxTx) : null;
                 const dtb2 = sub.type === 'score' ? calcAverage(sub.tx1_2, sub.tx2_2, sub.tx3_2, sub.tx4_2, sub.gk2, sub.ck2, maxTx) : null;
-                // Đồng bộ cập nhật lại các ô ĐTB trong bảng HK1 và HK2
                 if (sub.type === 'score') {
                     const cell1 = document.getElementById(`dtb-1-${idx}`);
                     if (cell1) cell1.innerText = dtb1 !== null ? dtb1.toFixed(1) : '';
@@ -678,7 +785,6 @@
                 } else {
                     listEval1.push(sub.eval1 || 'Đ');
                     listEval2.push(sub.eval2 || 'Đ');
-                    
                     const eval1Cell = document.getElementById(`eval-dtb-1-${idx}`);
                     if (eval1Cell) eval1Cell.innerText = sub.eval1 || 'Đ';
                     const eval2Cell = document.getElementById(`eval-dtb-2-${idx}`);
@@ -704,19 +810,13 @@
         }
         document.body.addEventListener('focusin', function(e) {
             const input = e.target;
-            if (input.classList.contains('score-input') || input.classList.contains('eval-select')) {
+            if (isEditMode && (input.classList.contains('score-input') || input.classList.contains('eval-select'))) {
                 document.querySelectorAll('tr').forEach(tr => tr.classList.remove('row-highlight'));
                 input.closest('tr').classList.add('row-highlight');
             }
         });
-        document.body.addEventListener('focusout', function(e) {
-            const input = e.target;
-            if (input.classList.contains('score-input') || input.classList.contains('eval-select')) {
-                const tr = input.closest('tr');
-                if (tr) tr.classList.remove('row-highlight');
-            }
-        });
         document.body.addEventListener('keydown', function(e) {
+            if (!isEditMode) return;
             const input = e.target;
             if (!input.classList.contains('score-input') && !input.classList.contains('eval-select')) return;
             const row = parseInt(input.dataset.row);
