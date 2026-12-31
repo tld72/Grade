@@ -17,6 +17,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Thư viện xuất PDF hoạt động trên cả Máy tính, iPad và Điện thoại -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
@@ -100,6 +103,41 @@
         .status-saving { background:#f59e0b; }
         .status-error { background:#ef4444; }
         @media (max-width:640px){ .v2-actions span.label { display:none; } }
+        /* Chế độ chỉ đọc siêu gọn trên iPad / Điện thoại */
+        .compact-strip {
+            display: none;
+        }
+        @media (max-width: 1024px) {
+            body:not(.edit-mode) .desktop-overview {
+                display: none !important;
+            }
+            body:not(.edit-mode) .compact-strip {
+                display: flex !important;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                gap: 8px;
+                padding-bottom: 4px;
+                scrollbar-width: none;
+            }
+            body:not(.edit-mode) .compact-strip::-webkit-scrollbar {
+                display: none;
+            }
+        }
+        .compact-pill {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid #bae6fd;
+            border-radius: 9999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: #0c4a6e;
+            box-shadow: 0 1px 2px rgba(2, 132, 199, 0.08);
+            white-space: nowrap;
+        }
+
     </style>
 </head>
 <body class="bg-sky-50 text-slate-800 min-h-screen pb-12">
@@ -110,6 +148,12 @@
                 <h1 class="text-xl font-bold tracking-wide">Grade</h1>
             </div>
             <div class="flex items-center gap-2">
+                <button id="btn-open-calc" type="button" class="bg-sky-100 hover:bg-sky-200 text-sky-800 border border-sky-200 text-xs px-3 py-1.5 rounded font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer" title="Máy tính thu nhỏ (không lưu lại)">
+                    <i class="fa-solid fa-calculator text-sky-600"></i> <span class="hidden sm:inline">Tính nhanh</span>
+                </button>
+                <button id="btn-open-pdf" type="button" class="bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-xs px-3 py-1.5 rounded font-semibold transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer">
+                    <i class="fa-solid fa-file-pdf text-rose-500"></i> Xuất PDF
+                </button>
                 <button id="btn-reset" class="bg-sky-100 hover:bg-sky-200 text-sky-700 border border-sky-200 text-xs px-3 py-1.5 rounded font-medium transition-colors flex items-center gap-1 shadow-sm cursor-pointer">
                     <i class="fa-solid fa-rotate-right"></i> Đặt lại
                 </button>
@@ -139,7 +183,7 @@
             </div>
         </section>
         <!-- THÔNG TIN HỌC SINH -->
-        <section class="bg-white rounded-lg border border-sky-300 p-4 shadow-sm">
+        <section class="desktop-overview bg-white rounded-lg border border-sky-300 p-4 shadow-sm">
             <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-sky-900"><i class="fa-solid fa-user-graduate text-sky-500 mr-2"></i>Thông tin học sinh</h2>
@@ -152,8 +196,29 @@
                 <input id="school-year" type="text" placeholder="Năm học (VD: 2026–2027)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-md outline-none focus:ring-2 focus:ring-sky-300 bg-slate-50">
             </div>
         </section>
+        <!-- THANH TRƯỢT SIÊU GỌN (CHỈ ĐỌC TRÊN IPAD / ĐIỆN THOẠI) -->
+        <div id="compact-overview-strip" class="compact-strip">
+            <div class="compact-pill">
+                <i class="fa-solid fa-user-graduate text-sky-500"></i>
+                <b id="strip-name">Học sinh</b>
+            </div>
+            <div class="compact-pill">
+                <span class="text-slate-500">HKI:</span>
+                <b id="strip-hk1" class="text-sky-700">---</b>
+                <span id="strip-hl1" class="text-[11px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded-full font-semibold">---</span>
+            </div>
+            <div class="compact-pill">
+                <span class="text-slate-500">HKII:</span>
+                <b id="strip-hk2" class="text-sky-700">---</b>
+                <span id="strip-hl2" class="text-[11px] bg-sky-100 text-sky-800 px-1.5 py-0.5 rounded-full font-semibold">---</span>
+            </div>
+            <div class="compact-pill bg-sky-50 border-sky-300">
+                <span class="text-sky-700">Cả năm:</span>
+                <b id="strip-cn" class="text-blue-700">---</b>
+            </div>
+        </div>
         <!-- THÔNG TIN TỔNG QUAN XẾP LOẠI -->
-        <div class="bg-white rounded-lg border border-sky-300 p-4 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="desktop-overview bg-white rounded-lg border border-sky-300 p-4 shadow-sm grid grid-cols-1 md:grid-cols-2 gap-4">
             <div class="bg-sky-50/80 border border-sky-200 p-3 rounded-md">
                 <div class="text-xs font-bold text-sky-800 uppercase tracking-wider">Tổng kết Học Kỳ I</div>
                 <div class="mt-2 text-sm space-y-1">
@@ -170,7 +235,7 @@
             </div>
         </div>
         <!-- BIỂU ĐỒ PHÂN TÍCH ĐIỂM SỐ -->
-        <div class="bg-white rounded-lg border border-sky-300 p-4 shadow-sm">
+        <div class="desktop-overview bg-white rounded-lg border border-sky-300 p-4 shadow-sm">
             <h2 class="text-base font-bold text-sky-900 mb-4 flex items-center gap-2">
                 <i class="fa-solid fa-chart-column text-sky-500"></i> Biểu đồ Phân tích kết quả học tập
             </h2>
@@ -263,6 +328,103 @@
             </div>
         </div>
     </main>
+
+    <!-- MODAL TÙY CHỌN XUẤT FILE PDF -->
+    <div id="pdf-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-sky-200 w-full max-w-lg overflow-hidden animate-fade-in">
+            <div class="bg-sky-500 text-white px-5 py-3.5 flex items-center justify-between">
+                <h3 class="font-bold text-base flex items-center gap-2">
+                    <i class="fa-solid fa-file-pdf"></i> Tùy chọn xuất file PDF
+                </h3>
+                <button id="btn-close-pdf" type="button" class="text-white/80 hover:text-white cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 max-h-[75vh] overflow-y-auto text-sm">
+                <div>
+                    <label class="block text-xs font-bold text-sky-900 uppercase tracking-wide mb-2">
+                        1. Chọn nội dung cần xuất:
+                    </label>
+                    <div class="space-y-2">
+                        <label class="pdf-scope-card flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                            <input type="radio" name="pdf-scope" value="all" class="mt-0.5 accent-sky-600">
+                            <div>
+                                <div class="font-semibold text-sky-950">Tất cả (HKI + HKII + Cả năm)</div>
+                                <div class="text-xs text-slate-500">Xuất trọn bộ 3 bảng điểm của năm học đang chọn</div>
+                            </div>
+                        </label>
+                        <label class="pdf-scope-card flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                            <input type="radio" name="pdf-scope" value="hk1-hk2" class="mt-0.5 accent-sky-600">
+                            <div>
+                                <div class="font-semibold text-sky-950">Cả hai bảng điểm (HKI &amp; HKII)</div>
+                                <div class="text-xs text-slate-500">Không kèm bảng tổng kết cả năm</div>
+                            </div>
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <label class="pdf-scope-card flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                                <input type="radio" name="pdf-scope" value="hk1" class="accent-sky-600">
+                                <span class="font-medium text-sky-950">Chỉ HKI</span>
+                            </label>
+                            <label class="pdf-scope-card flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                                <input type="radio" name="pdf-scope" value="hk2" class="accent-sky-600">
+                                <span class="font-medium text-sky-950">Chỉ HKII</span>
+                            </label>
+                            <label class="pdf-scope-card flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                                <input type="radio" name="pdf-scope" value="cn" class="accent-sky-600">
+                                <span class="font-medium text-sky-950">Bảng cuối năm</span>
+                            </label>
+                        </div>
+                        <label class="pdf-scope-card flex items-start gap-2.5 p-2.5 rounded-lg border border-slate-200 hover:bg-sky-50/40 cursor-pointer transition-colors">
+                            <input type="radio" name="pdf-scope" value="custom" class="mt-0.5 accent-sky-600">
+                            <div>
+                                <div class="font-semibold text-sky-950">Tự chọn cột điểm (GK1, CK1, GK2, CK2, ĐTB...)</div>
+                                <div class="text-xs text-slate-500">Gộp thành 1 bảng gọn đúng những cột bạn muốn</div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Khu vực chọn cột tùy chỉnh -->
+                <div id="pdf-custom-cols" class="hidden p-3.5 rounded-lg bg-sky-50 border border-sky-200 space-y-3">
+                    <div class="text-xs font-bold text-sky-900 uppercase">Chọn các cột muốn có trong file PDF:</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="gk1" checked> Điểm GK1</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="ck1" checked> Điểm CK1</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="dtb1" checked> ĐTBmhkI</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="gk2" checked> Điểm GK2</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="ck2" checked> Điểm CK2</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="dtb2" checked> ĐTBmhkII</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="dtbcn" checked> ĐTBmcn</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="tx1"> Các cột TX HKI</label>
+                        <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="pdf-col-cb accent-sky-600" value="tx2"> Các cột TX HKII</label>
+                    </div>
+                </div>
+
+                <!-- Tùy chọn thêm -->
+                <div class="pt-1 border-t border-slate-100 flex flex-col gap-2">
+                    <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input id="pdf-include-eval" type="checkbox" class="accent-sky-600" checked>
+                        Bao gồm các môn đánh giá (GDTC, Nghệ thuật, HĐTN, GDĐP)
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                        <input id="pdf-include-summary" type="checkbox" class="accent-sky-600" checked>
+                        Hiển thị thông tin học sinh &amp; ĐTB tổng kết ở đầu trang
+                    </label>
+                </div>
+
+                <div id="pdf-status-msg" class="hidden text-xs font-medium text-sky-700 bg-sky-50 border border-sky-200 rounded-md px-3 py-2 flex items-center gap-2">
+                    <i class="fa-solid fa-spinner fa-spin"></i> <span>Đang tạo file PDF, vui lòng chờ giây lát...</span>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex items-center justify-end gap-2">
+                <button id="btn-cancel-pdf" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-200/70 rounded-md cursor-pointer">Hủy</button>
+                <button id="btn-export-pdf" type="button" class="px-4 py-2 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-md shadow-sm flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download"></i> Tải file PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
 
     <script>
         const firebaseConfig = {
@@ -764,8 +926,20 @@
             document.getElementById('label-dtb-cn-total').innerText = 'ĐTB cả năm: ' + avgCN;
             document.getElementById('val-dtb-hk1').innerText = avg1;
             document.getElementById('val-dtb-hk2').innerText = avg2;
-            document.getElementById('val-hl-hk1').innerText = evaluateHocLuc(listDTB1, listEval1);
-            document.getElementById('val-hl-hk2').innerText = evaluateHocLuc(listDTB2, listEval2);
+            const hl1Txt = evaluateHocLuc(listDTB1, listEval1);
+            const hl2Txt = evaluateHocLuc(listDTB2, listEval2);
+            document.getElementById('val-hl-hk1').innerText = hl1Txt;
+            document.getElementById('val-hl-hk2').innerText = hl2Txt;
+            const sName = document.getElementById('strip-name');
+            if (sName) {
+                const profName = (multiYearData[currentYearKey].profile?.name || '').trim();
+                sName.innerText = profName || currentYearKey;
+                document.getElementById('strip-hk1').innerText = avg1;
+                document.getElementById('strip-hl1').innerText = hl1Txt;
+                document.getElementById('strip-hk2').innerText = avg2;
+                document.getElementById('strip-hl2').innerText = hl2Txt;
+                document.getElementById('strip-cn').innerText = avgCN;
+            }
             renderCharts(chartLabels, chartDataHK1, chartDataHK2, listCN);
         }
 
@@ -831,6 +1005,554 @@
         loadCurrentYearData();
     </script>
 
+    
+    <!-- Xử lý xuất PDF tương thích iPad / Điện thoại / Máy tính -->
+    <script>
+        (function setupPdfExport() {
+            const modal = document.getElementById('pdf-modal');
+            const openBtn = document.getElementById('btn-open-pdf');
+            const closeBtn = document.getElementById('btn-close-pdf');
+            const cancelBtn = document.getElementById('btn-cancel-pdf');
+            const exportBtn = document.getElementById('btn-export-pdf');
+            const customColsBox = document.getElementById('pdf-custom-cols');
+            const statusMsg = document.getElementById('pdf-status-msg');
+            const includeEvalCb = document.getElementById('pdf-include-eval');
+
+            if (!modal || !openBtn) return;
+
+            function updateScopeCardStyles() {
+                document.querySelectorAll('.pdf-scope-card').forEach(card => {
+                    const radio = card.querySelector('input[name="pdf-scope"]');
+                    if (radio && radio.checked) {
+                        card.classList.remove('border-slate-200');
+                        card.classList.add('border-sky-500', 'bg-sky-50', 'ring-1', 'ring-sky-500');
+                    } else {
+                        card.classList.remove('border-sky-500', 'bg-sky-50', 'ring-1', 'ring-sky-500');
+                        card.classList.add('border-slate-200');
+                    }
+                });
+            }
+
+            function openModal() {
+                includeEvalCb.checked = !document.body.classList.contains('hide-eval');
+                document.querySelectorAll('input[name="pdf-scope"]').forEach(r => r.checked = false);
+                customColsBox.classList.add('hidden');
+                updateScopeCardStyles();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+            function closeModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                statusMsg.classList.add('hidden');
+                exportBtn.disabled = false;
+            }
+
+            openBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+            document.querySelectorAll('input[name="pdf-scope"]').forEach(radio => {
+                radio.addEventListener('change', () => {
+                    customColsBox.classList.toggle('hidden', radio.value !== 'custom' || !radio.checked);
+                    updateScopeCardStyles();
+                });
+            });
+
+            function buildExportHtml(scope, includeEval, includeSummary, selectedCols) {
+                const yearObj = multiYearData[currentYearKey];
+                const profile = yearObj.profile || {};
+                const subjects = yearObj.data.subjects.filter(s => includeEval || s.type === 'score');
+
+                const fmtVal = (v) => (v !== '' && v !== null && v !== undefined && !isNaN(v)) ? String(v) : '-';
+                const avgList = (arr) => arr.length ? (Math.round((arr.reduce((a,b)=>a+b,0)/arr.length)*10)/10).toFixed(1) : '---';
+
+                const dtb1Arr = [], dtb2Arr = [], dtbCNArr = [], eval1Arr = [], eval2Arr = [];
+                subjects.forEach(s => {
+                    if (s.type === 'score') {
+                        const d1 = calcAverage(s.tx1_1, s.tx2_1, s.tx3_1, s.tx4_1, s.gk1, s.ck1, s.maxTx || 4);
+                        const d2 = calcAverage(s.tx1_2, s.tx2_2, s.tx3_2, s.tx4_2, s.gk2, s.ck2, s.maxTx || 4);
+                        const dc = (d1 !== null && d2 !== null) ? Math.round(((d1 + d2 * 2) / 3) * 10) / 10 : (d1 ?? d2);
+                        if (d1 !== null) dtb1Arr.push(d1);
+                        if (d2 !== null) dtb2Arr.push(d2);
+                        if (dc !== null) dtbCNArr.push(dc);
+                    } else {
+                        eval1Arr.push(s.eval1 || 'Đ');
+                        eval2Arr.push(s.eval2 || 'Đ');
+                    }
+                });
+
+                const thStyle = 'border:1px solid #93c5fd; padding:3px 5px 11px 5px; background:#e0f2fe; color:#0c4a6e; font-weight:700; font-size:12px; text-align:center; vertical-align:middle; line-height:1.2;';
+                const tdStyle = 'border:1px solid #bae6fd; padding:3px 5px 11px 5px; font-size:12px; text-align:center; vertical-align:middle; line-height:1.2; color:#0369a1; font-weight:600;';
+                const tdNameStyle = 'border:1px solid #bae6fd; padding:3px 10px 11px 10px; font-size:12px; text-align:left; vertical-align:middle; line-height:1.2; color:#0c4a6e; font-weight:700;';
+
+                function renderHKTable(hk, title) {
+                    const rows = subjects.map((s, i) => {
+                        const bg = i % 2 === 0 ? '#ffffff' : '#f0f9ff';
+                        if (s.type === 'score') {
+                            const maxTx = s.maxTx || 4;
+                            const dtb = calcAverage(s['tx1_'+hk], s['tx2_'+hk], s['tx3_'+hk], s['tx4_'+hk], s['gk'+hk], s['ck'+hk], maxTx);
+                            return `<tr style="background:${bg};">
+                                <td style="${tdStyle} color:#64748b; font-weight:500;">${s.id}</td>
+                                <td style="${tdNameStyle}">${s.name}</td>
+                                <td style="${tdStyle}">${fmtVal(s['tx1_'+hk])}</td>
+                                <td style="${tdStyle}">${fmtVal(s['tx2_'+hk])}</td>
+                                <td style="${tdStyle}">${maxTx === 2 ? '-' : fmtVal(s['tx3_'+hk])}</td>
+                                <td style="${tdStyle}">${maxTx === 2 ? '-' : fmtVal(s['tx4_'+hk])}</td>
+                                <td style="${tdStyle}">${fmtVal(s['gk'+hk])}</td>
+                                <td style="${tdStyle}">${fmtVal(s['ck'+hk])}</td>
+                                <td style="${tdStyle} background:#e0f2fe; color:#075985; font-weight:800;">${dtb !== null ? dtb.toFixed(1) : '-'}</td>
+                            </tr>`;
+                        } else {
+                            return `<tr style="background:${bg};">
+                                <td style="${tdStyle} color:#64748b; font-weight:500;">${s.id}</td>
+                                <td style="${tdNameStyle}">${s.name}</td>
+                                ${['tx1_'+hk,'tx2_'+hk,'tx3_'+hk,'tx4_'+hk,'gk'+hk,'ck'+hk].map(k => `<td style="${tdStyle} color:#047857;">${s[k] || 'Đ'}</td>`).join('')}
+                                <td style="${tdStyle} background:#e0f2fe; color:#065f46; font-weight:800;">${s['eval'+hk] || 'Đ'}</td>
+                            </tr>`;
+                        }
+                    }).join('');
+                    const avgText = hk === '1' ? avgList(dtb1Arr) : avgList(dtb2Arr);
+                    return `
+                        <div style="margin-bottom:18px; border:1px solid #38bdf8; border-radius:8px; overflow:hidden;">
+                            <div style="background:#38bdf8; color:#fff; padding:4px 12px 12px 12px; font-weight:700; font-size:13px; display:flex; justify-content:space-between; align-items:center; line-height:1.2;">
+                                <span>${title}</span>
+                                <span>ĐTB: ${avgText}</span>
+                            </div>
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead>
+                                    <tr>
+                                        <th style="${thStyle} width:40px;">STT</th>
+                                        <th style="${thStyle} text-align:left; padding-left:8px;">Môn học</th>
+                                        <th style="${thStyle}">TX1</th><th style="${thStyle}">TX2</th>
+                                        <th style="${thStyle}">TX3</th><th style="${thStyle}">TX4</th>
+                                        <th style="${thStyle}">ĐĐGgk</th><th style="${thStyle}">ĐĐGck</th>
+                                        <th style="${thStyle} background:#bae6fd;">ĐTBmhk${hk === '1' ? 'I' : 'II'}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>`;
+                }
+
+                function renderCNTable() {
+                    const rows = subjects.map((s, i) => {
+                        const bg = i % 2 === 0 ? '#ffffff' : '#f0f9ff';
+                        if (s.type === 'score') {
+                            const d1 = calcAverage(s.tx1_1, s.tx2_1, s.tx3_1, s.tx4_1, s.gk1, s.ck1, s.maxTx || 4);
+                            const d2 = calcAverage(s.tx1_2, s.tx2_2, s.tx3_2, s.tx4_2, s.gk2, s.ck2, s.maxTx || 4);
+                            const dc = (d1 !== null && d2 !== null) ? Math.round(((d1 + d2 * 2) / 3) * 10) / 10 : (d1 ?? d2);
+                            return `<tr style="background:${bg};">
+                                <td style="${tdStyle} color:#64748b; font-weight:500;">${s.id}</td>
+                                <td style="${tdNameStyle}">${s.name}</td>
+                                <td style="${tdStyle}">${d1 !== null ? d1.toFixed(1) : '-'}</td>
+                                <td style="${tdStyle}">${d2 !== null ? d2.toFixed(1) : '-'}</td>
+                                <td style="${tdStyle} background:#dbeafe; color:#1d4ed8; font-weight:800;">${dc !== null ? dc.toFixed(1) : '-'}</td>
+                            </tr>`;
+                        } else {
+                            return `<tr style="background:${bg};">
+                                <td style="${tdStyle} color:#64748b; font-weight:500;">${s.id}</td>
+                                <td style="${tdNameStyle}">${s.name}</td>
+                                <td style="${tdStyle} color:#047857;">${s.eval1 || 'Đ'}</td>
+                                <td style="${tdStyle} color:#047857;">${s.eval2 || 'Đ'}</td>
+                                <td style="${tdStyle} background:#dbeafe; color:#065f46; font-weight:800;">Đ</td>
+                            </tr>`;
+                        }
+                    }).join('');
+                    return `
+                        <div style="margin-bottom:10px; border:1px solid #0284c7; border-radius:8px; overflow:hidden;">
+                            <div style="background:#0284c7; color:#fff; padding:4px 12px 12px 12px; font-weight:700; font-size:13px; display:flex; justify-content:space-between; align-items:center; line-height:1.2;">
+                                <span>TỔNG KẾT NGUYÊN NĂM</span>
+                                <span>ĐTB cả năm: ${avgList(dtbCNArr)}</span>
+                            </div>
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead>
+                                    <tr>
+                                        <th style="${thStyle} width:40px;">STT</th>
+                                        <th style="${thStyle} text-align:left; padding-left:8px;">Môn học</th>
+                                        <th style="${thStyle}">ĐTBmhkI</th>
+                                        <th style="${thStyle}">ĐTBmhkII</th>
+                                        <th style="${thStyle} background:#bae6fd;">ĐTBmcn</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>`;
+                }
+
+                function renderCustomTable() {
+                    const colDefs = [];
+                    if (selectedCols.includes('tx1')) {
+                        colDefs.push({ label: 'TX1 (I)', get: s => s.type === 'score' ? fmtVal(s.tx1_1) : (s.tx1_1 || 'Đ') });
+                        colDefs.push({ label: 'TX2 (I)', get: s => s.type === 'score' ? fmtVal(s.tx2_1) : (s.tx2_1 || 'Đ') });
+                        colDefs.push({ label: 'TX3 (I)', get: s => s.type === 'score' ? ((s.maxTx||4)===2 ? '-' : fmtVal(s.tx3_1)) : (s.tx3_1 || 'Đ') });
+                        colDefs.push({ label: 'TX4 (I)', get: s => s.type === 'score' ? ((s.maxTx||4)===2 ? '-' : fmtVal(s.tx4_1)) : (s.tx4_1 || 'Đ') });
+                    }
+                    if (selectedCols.includes('gk1')) colDefs.push({ label: 'GK1', get: s => s.type === 'score' ? fmtVal(s.gk1) : (s.gk1 || 'Đ') });
+                    if (selectedCols.includes('ck1')) colDefs.push({ label: 'CK1', get: s => s.type === 'score' ? fmtVal(s.ck1) : (s.ck1 || 'Đ') });
+                    if (selectedCols.includes('dtb1')) colDefs.push({ label: 'ĐTBmhkI', hi: true, get: s => {
+                        if (s.type !== 'score') return s.eval1 || 'Đ';
+                        const d = calcAverage(s.tx1_1, s.tx2_1, s.tx3_1, s.tx4_1, s.gk1, s.ck1, s.maxTx || 4);
+                        return d !== null ? d.toFixed(1) : '-';
+                    }});
+                    if (selectedCols.includes('tx2')) {
+                        colDefs.push({ label: 'TX1 (II)', get: s => s.type === 'score' ? fmtVal(s.tx1_2) : (s.tx1_2 || 'Đ') });
+                        colDefs.push({ label: 'TX2 (II)', get: s => s.type === 'score' ? fmtVal(s.tx2_2) : (s.tx2_2 || 'Đ') });
+                        colDefs.push({ label: 'TX3 (II)', get: s => s.type === 'score' ? ((s.maxTx||4)===2 ? '-' : fmtVal(s.tx3_2)) : (s.tx3_2 || 'Đ') });
+                        colDefs.push({ label: 'TX4 (II)', get: s => s.type === 'score' ? ((s.maxTx||4)===2 ? '-' : fmtVal(s.tx4_2)) : (s.tx4_2 || 'Đ') });
+                    }
+                    if (selectedCols.includes('gk2')) colDefs.push({ label: 'GK2', get: s => s.type === 'score' ? fmtVal(s.gk2) : (s.gk2 || 'Đ') });
+                    if (selectedCols.includes('ck2')) colDefs.push({ label: 'CK2', get: s => s.type === 'score' ? fmtVal(s.ck2) : (s.ck2 || 'Đ') });
+                    if (selectedCols.includes('dtb2')) colDefs.push({ label: 'ĐTBmhkII', hi: true, get: s => {
+                        if (s.type !== 'score') return s.eval2 || 'Đ';
+                        const d = calcAverage(s.tx1_2, s.tx2_2, s.tx3_2, s.tx4_2, s.gk2, s.ck2, s.maxTx || 4);
+                        return d !== null ? d.toFixed(1) : '-';
+                    }});
+                    if (selectedCols.includes('dtbcn')) colDefs.push({ label: 'ĐTBmcn', hi: true, get: s => {
+                        if (s.type !== 'score') return 'Đ';
+                        const d1 = calcAverage(s.tx1_1, s.tx2_1, s.tx3_1, s.tx4_1, s.gk1, s.ck1, s.maxTx || 4);
+                        const d2 = calcAverage(s.tx1_2, s.tx2_2, s.tx3_2, s.tx4_2, s.gk2, s.ck2, s.maxTx || 4);
+                        const dc = (d1 !== null && d2 !== null) ? Math.round(((d1 + d2 * 2) / 3) * 10) / 10 : (d1 ?? d2);
+                        return dc !== null ? dc.toFixed(1) : '-';
+                    }});
+
+                    const rows = subjects.map((s, i) => {
+                        const bg = i % 2 === 0 ? '#ffffff' : '#f0f9ff';
+                        return `<tr style="background:${bg};">
+                            <td style="${tdStyle} color:#64748b; font-weight:500;">${s.id}</td>
+                            <td style="${tdNameStyle}">${s.name}</td>
+                            ${colDefs.map(c => `<td style="${tdStyle} ${c.hi ? 'background:#e0f2fe; font-weight:800; color:#0c4a6e;' : ''} ${s.type==='eval' ? 'color:#047857;' : ''}">${c.get(s)}</td>`).join('')}
+                        </tr>`;
+                    }).join('');
+
+                    return `
+                        <div style="margin-bottom:10px; border:1px solid #0ea5e9; border-radius:8px; overflow:hidden;">
+                            <div style="background:#0ea5e9; color:#fff; padding:4px 12px 12px 12px; font-weight:700; font-size:13px; line-height:1.2;">
+                                BẢNG ĐIỂM TÙY CHỌN — ${currentYearKey}
+                            </div>
+                            <table style="width:100%; border-collapse:collapse;">
+                                <thead>
+                                    <tr>
+                                        <th style="${thStyle} width:40px;">STT</th>
+                                        <th style="${thStyle} text-align:left; padding-left:8px;">Môn học</th>
+                                        ${colDefs.map(c => `<th style="${thStyle} ${c.hi ? 'background:#bae6fd;' : ''}">${c.label}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>${rows}</tbody>
+                            </table>
+                        </div>`;
+                }
+
+                let headerHtml = '';
+                if (includeSummary) {
+                    const hl1 = evaluateHocLuc(dtb1Arr, eval1Arr);
+                    const hl2 = evaluateHocLuc(dtb2Arr, eval2Arr);
+                    headerHtml = `
+                        <div style="border-bottom:2px solid #0ea5e9; padding-bottom:12px; margin-bottom:16px; display:flex; justify-content:space-between; align-items:flex-end;">
+                            <div>
+                                <div style="font-size:20px; font-weight:800; color:#0369a1; letter-spacing:0.3px;">BẢNG KẾT QUẢ HỌC TẬP</div>
+                                <div style="font-size:13px; color:#334155; margin-top:4px;">
+                                    <b>Học sinh:</b> ${profile.name || '---'} &nbsp;|&nbsp;
+                                    <b>Lớp:</b> ${profile.className || currentYearKey} &nbsp;|&nbsp;
+                                    <b>Năm học:</b> ${profile.schoolYear || currentYearKey}
+                                </div>
+                            </div>
+                            <div style="text-align:right; font-size:12px; color:#0c4a6e;">
+                                <div>HKI: <b>${avgList(dtb1Arr)}</b> (${hl1})</div>
+                                <div>HKII: <b>${avgList(dtb2Arr)}</b> (${hl2})</div>
+                                <div>Cả năm: <b>${avgList(dtbCNArr)}</b></div>
+                            </div>
+                        </div>`;
+                }
+
+                let bodyHtml = '';
+                if (scope === 'all') {
+                    bodyHtml = renderHKTable('1', 'HỌC KỲ I') + renderHKTable('2', 'HỌC KỲ II') + renderCNTable();
+                } else if (scope === 'hk1-hk2') {
+                    bodyHtml = renderHKTable('1', 'HỌC KỲ I') + renderHKTable('2', 'HỌC KỲ II');
+                } else if (scope === 'hk1') {
+                    bodyHtml = renderHKTable('1', 'HỌC KỲ I');
+                } else if (scope === 'hk2') {
+                    bodyHtml = renderHKTable('2', 'HỌC KỲ II');
+                } else if (scope === 'cn') {
+                    bodyHtml = renderCNTable();
+                } else if (scope === 'custom') {
+                    bodyHtml = renderCustomTable();
+                }
+
+                const widthPx = (scope === 'custom' && selectedCols.length > 7) ? 980 : 790;
+                return { html: `<div style="width:${widthPx}px; padding:24px; background:#ffffff; font-family:'Inter',Arial,sans-serif; color:#0f172a;">${headerHtml}${bodyHtml}</div>`, landscape: widthPx > 850 };
+            }
+
+            exportBtn.addEventListener('click', async () => {
+                const scopeRadio = document.querySelector('input[name="pdf-scope"]:checked');
+                if (!scopeRadio) {
+                    alert('Bạn hãy chọn 1 chế độ nội dung muốn xuất nhé!');
+                    return;
+                }
+                const scope = scopeRadio.value;
+                const selectedCols = Array.from(document.querySelectorAll('.pdf-col-cb:checked')).map(cb => cb.value);
+
+                if (scope === 'custom' && selectedCols.length === 0) {
+                    alert('Bạn hãy chọn ít nhất 1 cột điểm muốn xuất nhé!');
+                    return;
+                }
+
+                if (typeof html2canvas === 'undefined' || typeof window.jspdf === 'undefined') {
+                    alert('Chưa tải xong thư viện xuất PDF. Bạn kiểm tra kết nối mạng và thử lại nhé!');
+                    return;
+                }
+
+                exportBtn.disabled = true;
+                statusMsg.classList.remove('hidden');
+
+                const { html, landscape } = buildExportHtml(
+                    scope,
+                    includeEvalCb.checked,
+                    document.getElementById('pdf-include-summary').checked,
+                    selectedCols
+                );
+
+                // Tạo khung ẩn tạm thời để chụp nét cao trên mọi thiết bị (iPad/iPhone/PC)
+                const tempWrap = document.createElement('div');
+                tempWrap.style.position = 'fixed';
+                tempWrap.style.left = '-99999px';
+                tempWrap.style.top = '0';
+                tempWrap.style.zIndex = '-1';
+                tempWrap.innerHTML = html;
+                document.body.appendChild(tempWrap);
+
+                try {
+                    const targetEl = tempWrap.firstElementChild;
+                    const canvas = await html2canvas(targetEl, {
+                        scale: 2,
+                        useCORS: true,
+                        backgroundColor: '#ffffff',
+                        logging: false
+                    });
+
+                    const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                    const { jsPDF } = window.jspdf;
+                    const pdf = new jsPDF({
+                        orientation: landscape ? 'l' : 'p',
+                        unit: 'mm',
+                        format: 'a4'
+                    });
+
+                    const pageW = pdf.internal.pageSize.getWidth();
+                    const pageH = pdf.internal.pageSize.getHeight();
+                    const margin = 8;
+                    const usableW = pageW - margin * 2;
+                    const usableH = pageH - margin * 2;
+                    const imgH = (canvas.height * usableW) / canvas.width;
+
+                    let heightLeft = imgH;
+                    let position = margin;
+
+                    pdf.addImage(imgData, 'JPEG', margin, position, usableW, imgH);
+                    heightLeft -= usableH;
+
+                    while (heightLeft > 0) {
+                        position = margin - (imgH - heightLeft);
+                        pdf.addPage();
+                        pdf.addImage(imgData, 'JPEG', margin, position, usableW, imgH);
+                        heightLeft -= usableH;
+                    }
+
+                    const safeYear = currentYearKey.replace(/[^a-zA-Z0-9À-ɏẠ-ỹ_-]/g, '_');
+                    const fileName = `Bang_diem_${safeYear}_${scope}.pdf`;
+                    pdf.save(fileName);
+                    closeModal();
+                } catch (err) {
+                    console.error(err);
+                    alert('Có lỗi khi tạo file PDF. Bạn thử lại nhé!');
+                    exportBtn.disabled = false;
+                    statusMsg.classList.add('hidden');
+                } finally {
+                    document.body.removeChild(tempWrap);
+                }
+            });
+        })();
+    </script>
+
+
+
+    <!-- MODAL MÁY TÍNH ĐIỂM THU NHỎ (KHÔNG LƯU LẠI) -->
+    <div id="mini-calc-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-sky-200 w-full max-w-md overflow-hidden">
+            <div class="bg-sky-500 text-white px-5 py-3 flex items-center justify-between">
+                <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+                    <i class="fa-solid fa-calculator"></i> Máy tính điểm nhanh
+                </h3>
+                <button id="btn-close-calc" type="button" class="text-white/90 hover:text-white cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-4 text-sm">
+                <!-- Chọn chế độ -->
+                <div class="flex rounded-lg bg-sky-50 p-1 border border-sky-200 text-xs font-semibold">
+                    <button id="calc-tab-avg" type="button" class="flex-1 py-1.5 rounded-md bg-white text-sky-700 shadow-xs cursor-pointer transition-all">Tính ĐTB môn</button>
+                    <button id="calc-tab-target" type="button" class="flex-1 py-1.5 rounded-md text-slate-600 hover:text-sky-700 cursor-pointer transition-all">Tính điểm cần đạt</button>
+                </div>
+
+                <!-- Nhập điểm TX, GK, CK -->
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-sky-900 mb-1.5">Điểm thường xuyên (TX — hệ số 1):</label>
+                        <div class="grid grid-cols-4 gap-2">
+                            <input id="mc-tx1" type="number" step="0.1" min="0" max="10" placeholder="TX1" class="mc-input w-full px-2 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                            <input id="mc-tx2" type="number" step="0.1" min="0" max="10" placeholder="TX2" class="mc-input w-full px-2 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                            <input id="mc-tx3" type="number" step="0.1" min="0" max="10" placeholder="TX3" class="mc-input w-full px-2 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                            <input id="mc-tx4" type="number" step="0.1" min="0" max="10" placeholder="TX4" class="mc-input w-full px-2 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-sky-900 mb-1.5">Giữa kỳ (ĐĐGgk — hệ số 2):</label>
+                            <input id="mc-gk" type="number" step="0.1" min="0" max="10" placeholder="VD: 8.5" class="mc-input w-full px-3 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                        </div>
+                        <div id="mc-ck-wrap">
+                            <label class="block text-xs font-bold text-sky-900 mb-1.5">Cuối kỳ (ĐĐGck — hệ số 3):</label>
+                            <input id="mc-ck" type="number" step="0.1" min="0" max="10" placeholder="VD: 9.0" class="mc-input w-full px-3 py-2 text-center border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm">
+                        </div>
+                        <div id="mc-target-wrap" class="hidden">
+                            <label class="block text-xs font-bold text-sky-900 mb-1.5">Mục tiêu ĐTB môn:</label>
+                            <input id="mc-target" type="number" step="0.1" min="0" max="10" value="8.0" class="mc-input w-full px-3 py-2 text-center border border-sky-300 bg-sky-50/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300 text-sm font-bold text-sky-800">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kết quả -->
+                <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-center">
+                    <div id="mc-result-label" class="text-xs font-semibold text-sky-700 uppercase tracking-wide">Điểm trung bình dự kiến</div>
+                    <div id="mc-result-value" class="text-3xl font-extrabold text-sky-900 mt-1">---</div>
+                    <div id="mc-result-note" class="text-xs text-slate-500 mt-1">Nhập điểm để xem kết quả ngay (không lưu lại)</div>
+                </div>
+            </div>
+            <div class="bg-slate-50 px-4 py-2.5 border-t border-slate-200 flex items-center justify-between">
+                <button id="btn-clear-calc" type="button" class="text-xs font-semibold text-slate-500 hover:text-rose-600 cursor-pointer flex items-center gap-1">
+                    <i class="fa-solid fa-eraser"></i> Xóa nháp
+                </button>
+                <button id="btn-done-calc" type="button" class="px-4 py-1.5 text-xs font-bold text-white bg-sky-600 hover:bg-sky-700 rounded-lg cursor-pointer">Đóng</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function setupMiniCalc() {
+            const modal = document.getElementById('mini-calc-modal');
+            const openBtn = document.getElementById('btn-open-calc');
+            const closeBtn = document.getElementById('btn-close-calc');
+            const doneBtn = document.getElementById('btn-done-calc');
+            const clearBtn = document.getElementById('btn-clear-calc');
+            const tabAvg = document.getElementById('calc-tab-avg');
+            const tabTarget = document.getElementById('calc-tab-target');
+            const ckWrap = document.getElementById('mc-ck-wrap');
+            const targetWrap = document.getElementById('mc-target-wrap');
+            const resLabel = document.getElementById('mc-result-label');
+            const resVal = document.getElementById('mc-result-value');
+            const resNote = document.getElementById('mc-result-note');
+
+            if (!modal || !openBtn) return;
+
+            let mode = 'avg';
+
+            function updateCalc() {
+                const txIds = ['mc-tx1', 'mc-tx2', 'mc-tx3', 'mc-tx4'];
+                let sum = 0, coef = 0;
+                txIds.forEach(id => {
+                    const v = parseFloat(document.getElementById(id).value);
+                    if (!isNaN(v) && v >= 0 && v <= 10) { sum += v; coef += 1; }
+                });
+                const gk = parseFloat(document.getElementById('mc-gk').value);
+                if (!isNaN(gk) && gk >= 0 && gk <= 10) { sum += gk * 2; coef += 2; }
+
+                if (mode === 'avg') {
+                    resLabel.textContent = 'Điểm trung bình dự kiến';
+                    const ck = parseFloat(document.getElementById('mc-ck').value);
+                    if (!isNaN(ck) && ck >= 0 && ck <= 10) { sum += ck * 3; coef += 3; }
+                    if (coef === 0) {
+                        resVal.textContent = '---';
+                        resVal.className = 'text-3xl font-extrabold text-sky-900 mt-1';
+                        resNote.textContent = 'Nhập điểm để xem kết quả ngay (không lưu lại)';
+                    } else {
+                        const avg = Math.round((sum / coef) * 10) / 10;
+                        resVal.textContent = avg.toFixed(1);
+                        resVal.className = 'text-3xl font-extrabold text-sky-700 mt-1';
+                        resNote.textContent = `Tổng hệ số đang tính: ${coef} • Không ảnh hưởng bảng chính`;
+                    }
+                } else {
+                    resLabel.textContent = 'Điểm cuối kỳ (ĐĐGck) tối thiểu cần đạt';
+                    const target = parseFloat(document.getElementById('mc-target').value);
+                    if (isNaN(target) || target < 0 || target > 10) {
+                        resVal.textContent = '---';
+                        resNote.textContent = 'Hãy nhập mục tiêu từ 0 đến 10';
+                        return;
+                    }
+                    // Làm tròn 1 chữ số thập phân: cần (sum + 3*ck)/(coef + 3) >= target - 0.05
+                    const neededRaw = ((target - 0.05) * (coef + 3) - sum) / 3;
+                    const needed = Math.ceil(neededRaw * 10) / 10;
+                    if (needed <= 0) {
+                        resVal.textContent = '0.0';
+                        resVal.className = 'text-3xl font-extrabold text-emerald-600 mt-1';
+                        resNote.textContent = 'Bạn đã dư điểm cho mục tiêu này rồi!';
+                    } else if (needed > 10) {
+                        resVal.textContent = needed.toFixed(1);
+                        resVal.className = 'text-3xl font-extrabold text-rose-600 mt-1';
+                        resNote.textContent = 'Vượt quá 10.0 — hãy thử hạ mục tiêu nhẹ hơn chút nhé';
+                    } else {
+                        resVal.textContent = needed.toFixed(1);
+                        resVal.className = 'text-3xl font-extrabold text-sky-700 mt-1';
+                        resNote.textContent = `Cần tối thiểu ${needed.toFixed(1)} điểm ĐĐGck để đạt ${target.toFixed(1)}`;
+                    }
+                }
+            }
+
+            function setMode(newMode) {
+                mode = newMode;
+                if (mode === 'avg') {
+                    tabAvg.className = 'flex-1 py-1.5 rounded-md bg-white text-sky-700 shadow-xs cursor-pointer transition-all';
+                    tabTarget.className = 'flex-1 py-1.5 rounded-md text-slate-600 hover:text-sky-700 cursor-pointer transition-all';
+                    ckWrap.classList.remove('hidden');
+                    targetWrap.classList.add('hidden');
+                } else {
+                    tabTarget.className = 'flex-1 py-1.5 rounded-md bg-white text-sky-700 shadow-xs cursor-pointer transition-all';
+                    tabAvg.className = 'flex-1 py-1.5 rounded-md text-slate-600 hover:text-sky-700 cursor-pointer transition-all';
+                    ckWrap.classList.add('hidden');
+                    targetWrap.classList.remove('hidden');
+                }
+                updateCalc();
+            }
+
+            tabAvg.addEventListener('click', () => setMode('avg'));
+            tabTarget.addEventListener('click', () => setMode('target'));
+
+            function openModal() {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                updateCalc();
+            }
+            function closeModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            openBtn.addEventListener('click', openModal);
+            closeBtn.addEventListener('click', closeModal);
+            doneBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+            clearBtn.addEventListener('click', () => {
+                ['mc-tx1', 'mc-tx2', 'mc-tx3', 'mc-tx4', 'mc-gk', 'mc-ck'].forEach(id => {
+                    document.getElementById(id).value = '';
+                });
+                updateCalc();
+            });
+
+            modal.querySelectorAll('.mc-input').forEach(inp => inp.addEventListener('input', updateCalc));
+        })();
+    </script>
+
     <!-- Gom Manifest (dùng icon SVG nhúng) + Service Worker vào trong 1 file HTML -->
     <script>
         (function setupInlinePWA() {
@@ -869,13 +1591,14 @@
             const isSecureHost = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
             if ("serviceWorker" in navigator && isSecureHost) {
                 const swCode = `
-                    const CACHE_NAME = 'grade-cache-v5';
+                    const CACHE_NAME = 'grade-cache-v6';
                     const urlsToCache = [
                         './',
                         'https://cdn.tailwindcss.com',
                         'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css',
                         'https://cdn.jsdelivr.net/npm/chart.js',
                         'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+                        'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
                         'https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js',
                         'https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js'
                     ];
